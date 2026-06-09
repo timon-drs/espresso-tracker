@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Espresso Tracker</title>
+<style>
+  :root{
+    --bg:#1a1411; --panel:#241b16; --panel2:#2e231c; --line:#3a2c22;
+    --crema:#c8915a; --crema-dim:#9a6c3f; --text:#f0e6dc; --muted:#a8978a;
+    --sour:#d8b13e; --balanced:#5fae6a; --bitter:#c1593f;
+    --accent:#d98a3d; --accent-soft:#3a2a1c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.5;
+    background-image:radial-gradient(circle at 20% -10%,#2c211a 0,transparent 45%);
+  }
+  header{
+    padding:20px 16px 12px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  header h1{font-size:1.35rem;margin:0;font-weight:600;letter-spacing:.3px}
+  header h1 .bean{color:var(--crema)}
+  .setup{font-size:.78rem;color:var(--muted);margin-left:auto;text-align:right}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  .tabs{display:flex;gap:4px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{
+    background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    padding:9px 16px;border-radius:9px;cursor:pointer;font-size:.9rem;font-weight:500;
+    transition:.15s;
+  }
+  .tab:hover{color:var(--text)}
+  .tab.active{background:var(--accent);color:#1a1411;border-color:var(--accent);font-weight:600}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+  .panel h2{margin:0 0 16px;font-size:1.05rem;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+  label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px;font-weight:500}
+  input,select,textarea{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:10px 11px;border-radius:9px;font-size:.95rem;font-family:inherit;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  textarea{resize:vertical;min-height:60px}
+  .seg{display:flex;gap:6px}
+  .seg button{
+    flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    padding:10px 6px;border-radius:9px;cursor:pointer;font-size:.85rem;font-weight:500;transition:.12s;
+  }
+  .seg button.on[data-v="sauer"]{background:var(--sour);color:#1a1411;border-color:var(--sour)}
+  .seg button.on[data-v="ausgewogen"]{background:var(--balanced);color:#1a1411;border-color:var(--balanced)}
+  .seg button.on[data-v="bitter"]{background:var(--bitter);color:#fff;border-color:var(--bitter)}
+  .stars{display:flex;gap:4px;font-size:1.5rem;cursor:pointer;user-select:none}
+  .stars span{color:#4a3a2e;transition:.1s}
+  .stars span.on{color:var(--crema)}
+  .btn{
+    background:var(--accent);color:#1a1411;border:none;padding:12px 22px;border-radius:10px;
+    font-size:.95rem;font-weight:600;cursor:pointer;transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .btn.ghost:hover{color:var(--text);border-color:var(--accent)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ratio-box{
+    background:var(--accent-soft);border:1px solid var(--line);border-radius:11px;
+    padding:14px 16px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:4px;
+  }
+  .ratio-box .big{font-size:1.6rem;font-weight:700;color:var(--crema)}
+  .ratio-box .lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .verdict-window{font-size:.82rem;padding:4px 10px;border-radius:20px;font-weight:600}
+  /* Diagnosis */
+  .diag{
+    border-left:4px solid var(--accent);background:var(--panel2);border-radius:0 11px 11px 0;
+    padding:14px 16px;margin-top:16px;
+  }
+  .diag h3{margin:0 0 8px;font-size:.95rem}
+  .diag .fix{font-size:1.02rem;font-weight:600;color:var(--crema);margin:6px 0}
+  .diag ul{margin:8px 0 0;padding-left:18px;font-size:.86rem;color:var(--muted)}
+  .pill{display:inline-block;font-size:.7rem;padding:3px 9px;border-radius:20px;font-weight:600;margin-right:6px}
+  .pill.under{background:#4a3d1a;color:var(--sour)}
+  .pill.over{background:#4a261c;color:#e08a6f}
+  .pill.ok{background:#1e3a22;color:#7fd08a}
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.4px;cursor:pointer}
+  th:hover{color:var(--text)}
+  tbody tr:hover{background:var(--panel2)}
+  td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .tdel{color:var(--muted);cursor:pointer;font-size:1.1rem}
+  .tdel:hover{color:var(--bitter)}
+  .empty{color:var(--muted);text-align:center;padding:30px;font-style:italic}
+  /* Profiles */
+  .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .pcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative}
+  .pcard h3{margin:0 0 4px;font-size:1.05rem;color:var(--crema)}
+  .pcard .roaster{font-size:.78rem;color:var(--muted);margin-bottom:12px}
+  .pcard .specs{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:.85rem}
+  .pcard .specs b{color:var(--text);font-weight:600}
+  .pcard .specs span{color:var(--muted)}
+  .pcard .star{position:absolute;top:14px;right:14px;color:var(--crema);font-size:1.1rem}
+  .pcard .useit{margin-top:12px;width:100%}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:6px}
+  canvas{max-width:100%}
+  .filterbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .filterbar select{width:auto;min-width:160px}
+  .legend{font-size:.76rem;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+  .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--balanced);
+    color:#10210f;padding:12px 22px;border-radius:10px;font-weight:600;opacity:0;transition:.3s;pointer-events:none;
+  }
+  .toast.show{opacity:1}
+  .hide{display:none}
+  @media(max-width:600px){.setup{margin-left:0;text-align:left;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>☕ Espresso <span class="bean">Tracker</span></h1>
+  <div class="setup" id="setupInfo"></div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab active" data-tab="log">＋ Neuer Shot</div>
+    <div class="tab" data-tab="profiles">⭐ Sortenprofile</div>
+    <div class="tab" data-tab="history">📊 Verlauf &amp; Trends</div>
+    <div class="tab" data-tab="settings">⚙ Setup</div>
+  </div>
+
+  <!-- ============ LOG TAB ============ -->
+  <section id="tab-log">
+    <div class="panel">
+      <h2>Shot protokollieren</h2>
+      <div class="grid">
+        <div>
+          <label>Kaffeesorte</label>
+          <input id="f-bean" list="beanList" placeholder="z.B. Lavazza Espresso">
+          <datalist id="beanList"></datalist>
+        </div>
+        <div>
+          <label>Röster / Marke</label>
+          <input id="f-roaster" placeholder="optional">
+        </div>
+        <div>
+          <label>Datum</label>
+          <input id="f-date" type="date">
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:14px">
+        <div>
+          <label>Einwaage (g)</label>
+          <input id="f-in" type="number" step="0.1" placeholder="17">
+        </div>
+        <div>
+          <label>Auslauf in Tasse (g)</label>
+          <input id="f-out" type="number" step="0.1" placeholder="34">
+        </div>
+        <div>
+          <label>Bezugszeit (s)</label>
+          <input id="f-time" type="number" step="1" placeholder="28">
+        </div>
+        <div>
+          <label>Mahlgrad (Rad)</label>
+          <input id="f-grind" type="number" step="0.05" placeholder="5.75">
+        </div>
+        <div>
+          <label>Temperatur (°C)</label>
+          <input id="f-temp" type="number" step="1" placeholder="optional">
+        </div>
+      </div>
+
+      <div class="ratio-box" id="ratioBox">
+        <div><div class="lbl">Brew Ratio</div><div class="big" id="ratioVal">–</div></div>
+        <div><div class="lbl">Flussrate</div><div class="big" id="flowVal">–</div></div>
+        <div id="windowWrap"></div>
+      </div>
+
+      <div class="grid" style="margin-top:16px">
+        <div>
+          <label>Geschmack</label>
+          <div class="seg" id="tasteSeg">
+            <button type="button" data-v="sauer">Sauer</button>
+            <button type="button" data-v="ausgewogen">Ausgewogen</button>
+            <button type="button" data-v="bitter">Bitter</button>
+          </div>
+        </div>
+        <div>
+          <label>Crema-Qualität</label>
+          <select id="f-crema">
+            <option value="3">Gut – dicht &amp; haselnussbraun</option>
+            <option value="2">Mittel</option>
+            <option value="1">Blass &amp; grobporig</option>
+            <option value="4">Sehr dick &amp; tiger-fleckig</option>
+          </select>
+        </div>
+        <div>
+          <label>Gesamtbewertung</label>
+          <div class="stars" id="starBox">
+            <span data-s="1">★</span><span data-s="2">★</span><span data-s="3">★</span><span data-s="4">★</span><span data-s="5">★</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px">
+        <label>Notizen</label>
+        <textarea id="f-notes" placeholder="z.B. fruchtig, channeling beobachtet, ..."></textarea>
+      </div>
+
+      <!-- Live diagnosis -->
+      <div id="diagBox"></div>
+
+      <div class="row" style="margin-top:18px">
+        <button class="btn" id="saveBtn">Shot speichern</button>
+        <button class="btn ghost" id="clearBtn">Felder leeren</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILES TAB ============ -->
+  <section id="tab-profiles" class="hide">
+    <div class="panel">
+      <h2>Sortenprofile – beste bekannte Einstellung</h2>
+      <p class="hint">Pro Kaffeesorte wird automatisch der bestbewertete Shot als Rezept angezeigt. Beim Sortenwechsel weißt du sofort, wie du Mühle und Maschine einstellst. „Diese Einstellung nutzen“ übernimmt sie in einen neuen Shot.</p>
+      <div class="pcards" id="profileCards" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY TAB ============ -->
+  <section id="tab-history" class="hide">
+    <div class="panel">
+      <h2>Verlauf</h2>
+      <div class="filterbar">
+        <label style="margin:0">Sorte:</label>
+        <select id="histFilter"><option value="">Alle Sorten</option></select>
+        <button class="btn ghost" id="exportBtn" style="margin-left:auto">⬇ Export JSON</button>
+        <button class="btn ghost" id="importBtn">⬆ Import</button>
+        <input type="file" id="importFile" accept="application/json" class="hide">
+      </div>
+      <div style="overflow-x:auto">
+        <table id="histTable">
+          <thead><tr>
+            <th data-sort="date">Datum</th>
+            <th data-sort="bean">Sorte</th>
+            <th data-sort="grind">Mahlg.</th>
+            <th data-sort="doseIn">Ein</th>
+            <th data-sort="yieldOut">Aus</th>
+            <th data-sort="ratio">Ratio</th>
+            <th data-sort="timeSec">Zeit</th>
+            <th data-sort="taste">Geschmack</th>
+            <th data-sort="rating">★</th>
+            <th></th>
+          </tr></thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Trend pro Sorte</h2>
+      <div class="filterbar">
+        <label style="margin:0">Sorte:</label>
+        <select id="chartFilter"></select>
+        <label style="margin:0">Metrik:</label>
+        <select id="chartMetric">
+          <option value="grind">Mahlgrad</option>
+          <option value="timeSec">Bezugszeit</option>
+          <option value="ratio">Brew Ratio</option>
+          <option value="rating">Bewertung</option>
+        </select>
+      </div>
+      <canvas id="trendChart" width="1000" height="320"></canvas>
+      <div class="legend"><span><i style="background:#d98a3d"></i>Wert</span><span>Punktfarbe = Geschmack (gelb sauer / grün ausgewogen / rot bitter)</span></div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS TAB ============ -->
+  <section id="tab-settings" class="hide">
+    <div class="panel">
+      <h2>Mein Setup</h2>
+      <div class="grid">
+        <div><label>Espressomaschine</label><input id="s-machine"></div>
+        <div><label>Mühle</label><input id="s-grinder"></div>
+        <div><label>Ziel-Ratio (1:x)</label><input id="s-ratio" type="number" step="0.1"></div>
+        <div><label>Ziel-Zeit von (s)</label><input id="s-tmin" type="number"></div>
+        <div><label>Ziel-Zeit bis (s)</label><input id="s-tmax" type="number"></div>
+      </div>
+      <p class="hint">Die Zielwerte bestimmen das „Idealfenster“ und die Diagnose-Logik. Standard für Gaggia-Style Lungo-freien Espresso: Ratio 1:2, 25–32 s.</p>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="saveSetup">Setup speichern</button>
+        <button class="btn ghost" id="wipeBtn">Alle Daten löschen</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LS_SHOTS='espresso_shots_v1', LS_SETUP='espresso_setup_v1';
+
+const defaultSetup={
+  machine:'Gaggia Classic Evo Pro',
+  grinder:'Eureka Mignon Zero 55s',
+  targetRatio:2,
+  tMin:25,
+  tMax:32
+};
+
+let setup = load(LS_SETUP) || {...defaultSetup};
+let shots = load(LS_SHOTS) || seedShots();
+let taste = null, rating = 0, cremaQ = 3;
+let sortKey='date', sortDir=-1;
+
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function save(){localStorage.setItem(LS_SHOTS,JSON.stringify(shots));localStorage.setItem(LS_SETUP,JSON.stringify(setup))}
+function uid(){return 's'+Math.random().toString(36).slice(2,9)}
+
+// Seed with the user's real first shot
+function seedShots(){
+  return [{
+    id:uid(), date:'2026-06-09', bean:'Lavazza Espresso', roaster:'Lavazza',
+    doseIn:17, yieldOut:34, timeSec:28, grind:5.75, tempC:null,
+    taste:'sauer', cremaQ:1, rating:3,
+    notes:'Crema etwas blass & grobporig, leicht säuerlich. Erster getrackter Shot.'
+  }];
+}
+
+/* ---------- Diagnosis engine ---------- */
+function diagnose(s){
+  const ratio = s.yieldOut/s.doseIn;
+  const flow = s.yieldOut/s.timeSec;
+  let score=0; // negative = under, positive = over
+  const signals=[];
+  if(s.taste==='sauer'){score-=2;signals.push('Säuerlicher Geschmack → Unterextraktion')}
+  if(s.taste==='bitter'){score+=2;signals.push('Bitterer Geschmack → Überextraktion')}
+  if(s.cremaQ<=1){score-=1;signals.push('Blasse, grobporige Crema → zu schneller Durchlauf')}
+  if(s.cremaQ>=4){score+=0.5;signals.push('Sehr dunkle/fleckige Crema → evtl. zu fein')}
+  // time relative to target window
+  if(s.timeSec < setup.tMin){score-=1;signals.push('Bezugszeit unter Zielfenster ('+setup.tMin+'s) → zu grob')}
+  if(s.timeSec > setup.tMax){score+=1;signals.push('Bezugszeit über Zielfenster ('+setup.tMax+'s) → zu fein')}
+
+  let cls, fix, tips=[];
+  if(score<=-1){
+    cls='under'; cls_l='Unterextraktion';
+    fix='Feiner mahlen — am Rad um ca. 0,25 verringern (z.B. '+fmtGrind(s.grind)+' → '+fmtGrind(s.grind-0.25)+')';
+    tips=['Einwaage ('+s.doseIn+' g) und Ziel-Auslauf ('+s.doseIn*setup.targetRatio+' g) konstant lassen.',
+          'Feiner = mehr Widerstand → Zeit steigt, Säure weicht, Crema wird feinporiger.',
+          'Nur den Mahlgrad ändern, damit du die Wirkung sauber zuordnen kannst.'];
+  } else if(score>=1){
+    cls='over'; cls_l='Überextraktion';
+    fix='Gröber mahlen — am Rad um ca. 0,25 erhöhen (z.B. '+fmtGrind(s.grind)+' → '+fmtGrind(s.grind+0.25)+')';
+    tips=['Einwaage und Ziel-Auslauf konstant lassen.',
+          'Gröber = schnellerer Durchlauf → Bitterkeit nimmt ab.',
+          'Falls weiterhin bitter: 1–2 °C kühler brühen.'];
+  } else {
+    cls='ok'; cls_l='Ausgewogen';
+    fix='Im grünen Bereich — Einstellung beibehalten ✔';
+    tips=['Diese Einstellung als Sortenprofil sichern (hohe Sternebewertung vergeben).',
+          'Für Feintuning ggf. ±1 °C oder Ratio leicht variieren.'];
+  }
+  return {ratio,flow,cls,cls_l,fix,tips,signals};
+}
+function fmtGrind(g){return (Math.round(g*100)/100).toString().replace('.',',')}
+
+function renderDiag(){
+  const box=document.getElementById('diagBox');
+  const dIn=+document.getElementById('f-in').value;
+  const dOut=+document.getElementById('f-out').value;
+  const dTime=+document.getElementById('f-time').value;
+  const dGrind=+document.getElementById('f-grind').value;
+  if(!dIn||!dOut||!dTime||taste===null){box.innerHTML='';return}
+  const d=diagnose({doseIn:dIn,yieldOut:dOut,timeSec:dTime,grind:dGrind||0,taste,cremaQ});
+  box.innerHTML=`<div class="diag">
+    <h3><span class="pill ${d.cls}">${d.cls_l}</span> Diagnose &amp; Empfehlung für morgen</h3>
+    <div class="fix">→ ${d.fix}</div>
+    ${d.signals.length?'<div style="font-size:.8rem;color:var(--muted);margin-top:6px">'+d.signals.join(' · ')+'</div>':''}
+    <ul>${d.tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
+  </div>`;
+}
+
+/* ---------- Ratio live box ---------- */
+function renderRatio(){
+  const dIn=+document.getElementById('f-in').value;
+  const dOut=+document.getElementById('f-out').value;
+  const dTime=+document.getElementById('f-time').value;
+  const rv=document.getElementById('ratioVal'), fv=document.getElementById('flowVal');
+  const ww=document.getElementById('windowWrap');
+  if(dIn&&dOut){
+    const r=dOut/dIn;
+    rv.textContent='1:'+(Math.round(r*100)/100).toString().replace('.',',');
+    const tgt=setup.targetRatio;
+    let col=Math.abs(r-tgt)<=0.15?'var(--balanced)':(r<tgt?'var(--sour)':'var(--bitter)');
+    rv.style.color=col;
+  } else {rv.textContent='–';rv.style.color='var(--crema)'}
+  if(dOut&&dTime){fv.textContent=(Math.round(dOut/dTime*10)/10).toString().replace('.',',')+' g/s'}
+  else fv.textContent='–';
+  if(dTime){
+    const ok=dTime>=setup.tMin&&dTime<=setup.tMax;
+    ww.innerHTML='<div class="lbl">Zeit-Fenster</div><div class="verdict-window" style="background:'+
+      (ok?'#1e3a22;color:#7fd08a':'#4a3d1a;color:var(--sour)')+'">'+
+      setup.tMin+'–'+setup.tMax+' s '+(ok?'✔ '+dTime+'s':'⚠ '+dTime+'s')+'</div>';
+  } else ww.innerHTML='';
+}
+
+/* ---------- Save shot ---------- */
+function saveShot(){
+  const bean=document.getElementById('f-bean').value.trim();
+  const dIn=+document.getElementById('f-in').value;
+  const dOut=+document.getElementById('f-out').value;
+  const dTime=+document.getElementById('f-time').value;
+  if(!bean||!dIn||!dOut||!dTime){toast('Bitte Sorte, Ein-, Auslauf & Zeit ausfüllen',true);return}
+  if(taste===null){toast('Bitte Geschmack wählen',true);return}
+  shots.push({
+    id:uid(), bean,
+    roaster:document.getElementById('f-roaster').value.trim(),
+    date:document.getElementById('f-date').value||today(),
+    doseIn:dIn, yieldOut:dOut, timeSec:dTime,
+    grind:+document.getElementById('f-grind').value||null,
+    tempC:+document.getElementById('f-temp').value||null,
+    taste, cremaQ, rating,
+    notes:document.getElementById('f-notes').value.trim()
+  });
+  save(); toast('Shot gespeichert ☕'); clearForm(); refreshAll();
+}
+
+function clearForm(){
+  ['f-roaster','f-temp','f-notes'].forEach(id=>document.getElementById(id).value='');
+  taste=null;rating=0;cremaQ=3;
+  document.getElementById('f-crema').value='3';
+  document.querySelectorAll('#tasteSeg button').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('#starBox span').forEach(s=>s.classList.remove('on'));
+  document.getElementById('f-date').value=today();
+  document.getElementById('diagBox').innerHTML='';
+  renderRatio();
+}
+function today(){const d=new Date();return d.toISOString().slice(0,10)}
+
+/* ---------- Profiles ---------- */
+function bestPerBean(){
+  const map={};
+  shots.forEach(s=>{
+    const k=s.bean;
+    if(!map[k] || score(s)>score(map[k])) map[k]=s;
+  });
+  return map;
+}
+function score(s){return (s.rating||0)*10 + (s.taste==='ausgewogen'?5:0) - (s.taste==='sauer'||s.taste==='bitter'?2:0)}
+
+function renderProfiles(){
+  const wrap=document.getElementById('profileCards');
+  const best=bestPerBean();
+  const keys=Object.keys(best);
+  if(!keys.length){wrap.innerHTML='<p class="empty">Noch keine Shots erfasst.</p>';return}
+  wrap.innerHTML=keys.map(k=>{
+    const s=best[k];const r=s.yieldOut/s.doseIn;
+    const cnt=shots.filter(x=>x.bean===k).length;
+    return `<div class="pcard">
+      <div class="star">${'★'.repeat(s.rating)}</div>
+      <h3>${esc(k)}</h3>
+      <div class="roaster">${esc(s.roaster||'')} · ${cnt} Shot${cnt>1?'s':''} erfasst</div>
+      <div class="specs">
+        <span>Mahlgrad</span><b>${s.grind!=null?fmtGrind(s.grind):'–'}</b>
+        <span>Einwaage</span><b>${s.doseIn} g</b>
+        <span>Auslauf</span><b>${s.yieldOut} g</b>
+        <span>Ratio</span><b>1:${(Math.round(r*100)/100).toString().replace('.',',')}</b>
+        <span>Zeit</span><b>${s.timeSec} s</b>
+        <span>Temp.</span><b>${s.tempC?s.tempC+' °C':'–'}</b>
+      </div>
+      <button class="btn useit" data-bean="${esc(k)}">Diese Einstellung nutzen</button>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('.useit').forEach(b=>b.onclick=()=>useProfile(b.dataset.bean));
+}
+function useProfile(bean){
+  const s=bestPerBean()[bean];if(!s)return;
+  switchTab('log');
+  document.getElementById('f-bean').value=s.bean;
+  document.getElementById('f-roaster').value=s.roaster||'';
+  document.getElementById('f-in').value=s.doseIn;
+  document.getElementById('f-out').value=s.yieldOut;
+  document.getElementById('f-time').value=s.timeSec;
+  document.getElementById('f-grind').value=s.grind??'';
+  document.getElementById('f-temp').value=s.tempC??'';
+  document.getElementById('f-date').value=today();
+  renderRatio();
+  toast('Profil „'+bean+'“ geladen – jetzt nur Ergebnis eintragen');
+}
+
+/* ---------- History ---------- */
+function renderHistory(){
+  const filt=document.getElementById('histFilter').value;
+  let rows=shots.filter(s=>!filt||s.bean===filt);
+  rows.sort((a,b)=>{
+    let va=sortKey==='ratio'?a.yieldOut/a.doseIn:a[sortKey];
+    let vb=sortKey==='ratio'?b.yieldOut/b.doseIn:b[sortKey];
+    if(typeof va==='string'){va=va||'';vb=vb||''}
+    return (va>vb?1:va<vb?-1:0)*sortDir;
+  });
+  const body=document.getElementById('histBody');
+  if(!rows.length){body.innerHTML='<tr><td colspan="10" class="empty">Keine Shots.</td></tr>';return}
+  const col={sauer:'var(--sour)',ausgewogen:'var(--balanced)',bitter:'var(--bitter)'};
+  body.innerHTML=rows.map(s=>{
+    const r=(Math.round(s.yieldOut/s.doseIn*100)/100).toString().replace('.',',');
+    return `<tr>
+      <td>${fmtDate(s.date)}</td>
+      <td>${esc(s.bean)}</td>
+      <td>${s.grind!=null?fmtGrind(s.grind):'–'}</td>
+      <td>${s.doseIn}</td><td>${s.yieldOut}</td>
+      <td>1:${r}</td><td>${s.timeSec}s</td>
+      <td><span class="dot" style="background:${col[s.taste]}"></span>${s.taste}</td>
+      <td>${'★'.repeat(s.rating)}</td>
+      <td><span class="tdel" data-id="${s.id}" title="Löschen">🗑</span></td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('.tdel').forEach(d=>d.onclick=()=>{
+    if(confirm('Shot löschen?')){shots=shots.filter(x=>x.id!==d.dataset.id);save();refreshAll()}
+  });
+}
+function fmtDate(d){if(!d)return'';const p=d.split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0].slice(2):d}
+
+/* ---------- Trend chart ---------- */
+function renderChart(){
+  const cv=document.getElementById('trendChart'),ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad=46;
+  ctx.clearRect(0,0,W,H);
+  const bean=document.getElementById('chartFilter').value;
+  const metric=document.getElementById('chartMetric').value;
+  let data=shots.filter(s=>!bean||s.bean===bean)
+    .slice().sort((a,b)=>a.date>b.date?1:-1)
+    .map(s=>({x:s.date,y:metric==='ratio'?s.yieldOut/s.doseIn:s[metric],taste:s.taste}))
+    .filter(d=>d.y!=null);
+  if(data.length<1){ctx.fillStyle='#a8978a';ctx.font='14px sans-serif';ctx.fillText('Noch keine Daten für diese Auswahl.',pad,H/2);return}
+  const ys=data.map(d=>d.y);let min=Math.min(...ys),max=Math.max(...ys);
+  if(min===max){min-=1;max+=1}
+  const padY=(max-min)*0.15;min-=padY;max+=padY;
+  const X=i=>pad+(W-pad-20)*(data.length===1?0.5:i/(data.length-1));
+  const Y=v=>H-pad-(H-pad-20)*((v-min)/(max-min));
+  // axes
+  ctx.strokeStyle='#3a2c22';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,18);ctx.lineTo(pad,H-pad);ctx.lineTo(W-10,H-pad);ctx.stroke();
+  ctx.fillStyle='#a8978a';ctx.font='11px sans-serif';
+  for(let g=0;g<=4;g++){const v=min+(max-min)*g/4,yy=Y(v);
+    ctx.strokeStyle='#2e231c';ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-10,yy);ctx.stroke();
+    ctx.fillStyle='#a8978a';ctx.fillText((Math.round(v*100)/100).toString().replace('.',','),6,yy+3);
+  }
+  // line
+  ctx.strokeStyle='#d98a3d';ctx.lineWidth=2.5;ctx.beginPath();
+  data.forEach((d,i)=>{const x=X(i),y=Y(d.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  // points
+  const col={sauer:'#d8b13e',ausgewogen:'#5fae6a',bitter:'#c1593f'};
+  data.forEach((d,i)=>{const x=X(i),y=Y(d.y);
+    ctx.fillStyle=col[d.taste]||'#d98a3d';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+    ctx.strokeStyle='#1a1411';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#a8978a';ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText(fmtDate(d.x).slice(0,5),x,H-pad+15);ctx.textAlign='left';
+  });
+}
+
+/* ---------- Dropdowns ---------- */
+function refreshDropdowns(){
+  const beans=[...new Set(shots.map(s=>s.bean))];
+  document.getElementById('beanList').innerHTML=beans.map(b=>'<option value="'+esc(b)+'">').join('');
+  ['histFilter','chartFilter'].forEach(id=>{
+    const sel=document.getElementById(id);const cur=sel.value;
+    const pre=id==='histFilter'?'<option value="">Alle Sorten</option>':'';
+    sel.innerHTML=pre+beans.map(b=>'<option>'+esc(b)+'</option>').join('');
+    sel.value=cur;
+  });
+}
+
+/* ---------- Setup ---------- */
+function renderSetup(){
+  document.getElementById('s-machine').value=setup.machine;
+  document.getElementById('s-grinder').value=setup.grinder;
+  document.getElementById('s-ratio').value=setup.targetRatio;
+  document.getElementById('s-tmin').value=setup.tMin;
+  document.getElementById('s-tmax').value=setup.tMax;
+  document.getElementById('setupInfo').innerHTML=esc(setup.machine)+' &nbsp;·&nbsp; '+esc(setup.grinder)+'<br>Ziel: 1:'+setup.targetRatio+' &nbsp;·&nbsp; '+setup.tMin+'–'+setup.tMax+' s';
+}
+function saveSetup(){
+  setup.machine=document.getElementById('s-machine').value;
+  setup.grinder=document.getElementById('s-grinder').value;
+  setup.targetRatio=+document.getElementById('s-ratio').value||2;
+  setup.tMin=+document.getElementById('s-tmin').value||25;
+  setup.tMax=+document.getElementById('s-tmax').value||32;
+  save();renderSetup();renderRatio();toast('Setup gespeichert');
+}
+
+/* ---------- Util ---------- */
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function toast(m,err){const t=document.getElementById('toast');t.textContent=m;
+  t.style.background=err?'#c1593f':'#5fae6a';t.style.color=err?'#fff':'#10210f';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  ['log','profiles','history','settings'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hide',n!==name));
+  if(name==='history'){renderHistory();renderChart()}
+  if(name==='profiles')renderProfiles();
+}
+function refreshAll(){refreshDropdowns();renderProfiles();renderHistory();renderChart();renderSetup()}
+
+/* ---------- Wire up ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
+document.getElementById('tasteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  taste=b.dataset.v;document.querySelectorAll('#tasteSeg button').forEach(x=>x.classList.toggle('on',x===b));renderDiag();
+});
+document.getElementById('starBox').querySelectorAll('span').forEach(s=>s.onclick=()=>{
+  rating=+s.dataset.s;document.querySelectorAll('#starBox span').forEach(x=>x.classList.toggle('on',+x.dataset.s<=rating));
+});
+document.getElementById('f-crema').onchange=e=>{cremaQ=+e.target.value;renderDiag()};
+['f-in','f-out','f-time','f-grind'].forEach(id=>document.getElementById(id).oninput=()=>{renderRatio();renderDiag()});
+document.getElementById('saveBtn').onclick=saveShot;
+document.getElementById('clearBtn').onclick=clearForm;
+document.getElementById('saveSetup').onclick=saveSetup;
+document.getElementById('wipeBtn').onclick=()=>{if(confirm('Wirklich ALLE Shots & Setup löschen?')){localStorage.clear();location.reload()}};
+document.getElementById('histFilter').onchange=renderHistory;
+document.getElementById('chartFilter').onchange=renderChart;
+document.getElementById('chartMetric').onchange=renderChart;
+document.querySelectorAll('#histTable th[data-sort]').forEach(th=>th.onclick=()=>{
+  const k=th.dataset.sort;sortDir=sortKey===k?-sortDir:1;sortKey=k;renderHistory();
+});
+document.getElementById('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({setup,shots},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='espresso-tracker-backup.json';a.click();
+};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);
+    if(d.shots)shots=d.shots;if(d.setup)setup=d.setup;save();refreshAll();toast('Import erfolgreich');
+  }catch(err){toast('Import fehlgeschlagen',true)}};r.readAsText(f);
+};
+
+/* ---------- Init ---------- */
+document.getElementById('f-date').value=today();
+renderSetup();refreshAll();renderRatio();
+</script>
+</body>
+</html>
