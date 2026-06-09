@@ -224,6 +224,44 @@
   .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
   canvas{max-width:100%;border-radius:var(--rs)}
 
+  /* ---- Optimierungs-Coach ---- */
+  .coach-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+  .coach-state{display:flex;align-items:center;gap:12px;margin:6px 0 20px;flex-wrap:wrap}
+  .coach-state .cnt{font-size:.82rem;color:var(--muted)}
+  .coach-rec{
+    background:linear-gradient(135deg,rgba(240,168,97,.13),rgba(226,130,58,.03));
+    border:1px solid var(--line2);border-radius:var(--r);padding:24px;margin-bottom:22px;
+  }
+  .coach-rec.hold{background:linear-gradient(135deg,rgba(95,208,137,.12),transparent);border-color:rgba(95,208,137,.35)}
+  .coach-rec-label{font-size:.7rem;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);margin-bottom:14px}
+  .coach-change{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .cc-param{font-size:.76rem;font-weight:600;color:var(--text);background:var(--bg2);border:1px solid var(--line);padding:7px 13px;border-radius:100px}
+  .cc-from{font-size:1.4rem;font-weight:600;color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.28)}
+  .cc-arrow{font-size:1.4rem;color:var(--accent)}
+  .cc-to{font-size:2.1rem;font-weight:740;letter-spacing:-.02em;line-height:1;
+    background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .coach-fix{font-size:1.04rem;font-weight:540;color:var(--text);line-height:1.5}
+  .coach-held{margin-top:16px;font-size:.78rem;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .coach-held span{background:var(--bg2);border:1px solid var(--line);padding:5px 11px;border-radius:100px;color:var(--text)}
+  .coach-why{margin:18px 0 0;padding-left:18px;font-size:.88rem;color:var(--muted)}
+  .coach-why li{margin-bottom:7px}
+  .coach-progress{margin:0 0 6px}
+  .cp-track{height:9px;background:var(--bg2);border:1px solid var(--line);border-radius:100px;overflow:hidden}
+  .cp-fill{height:100%;background:var(--accent-grad);border-radius:100px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+  .cp-label{font-size:.76rem;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between}
+  /* grind corridor scale */
+  .scale{margin:0 0 26px}
+  .scale-title{font-size:.7rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:8px}
+  .scale-track{position:relative;height:11px;border-radius:100px;margin:30px 10px 12px;
+    background:linear-gradient(90deg,rgba(232,101,74,.45),rgba(95,208,137,.35) 50%,rgba(232,207,87,.45));}
+  .scale-zone{position:absolute;top:-2px;bottom:-2px;background:rgba(95,208,137,.22);
+    border-left:1.5px solid var(--balanced);border-right:1.5px solid var(--balanced);border-radius:4px}
+  .scale-mark{position:absolute;top:50%;width:2px;height:21px;transform:translate(-50%,-50%);border-radius:2px}
+  .scale-mark.cur{background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+  .scale-mark.next{background:var(--accent);width:3px;height:28px;box-shadow:0 0 12px var(--glow)}
+  .scale-lab{position:absolute;font-size:.7rem;font-weight:600;white-space:nowrap;transform:translateX(-50%)}
+  .scale-ends{display:flex;justify-content:space-between;font-size:.7rem;color:var(--faint);margin:0 10px}
+
   .toast{
     position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);
     background:var(--balanced);color:#08210f;padding:14px 26px;border-radius:100px;font-weight:600;
@@ -247,6 +285,7 @@
 <div class="tabwrap wrap">
   <div class="tabs">
     <button class="tab active" data-tab="log">Neuer Shot</button>
+    <button class="tab" data-tab="coach">🎯 Coach</button>
     <button class="tab" data-tab="profiles">Sortenprofile</button>
     <button class="tab" data-tab="history">Verlauf</button>
     <button class="tab" data-tab="settings">Setup</button>
@@ -330,6 +369,23 @@
         <button class="btn" id="saveBtn">Shot speichern</button>
         <button class="btn ghost" id="clearBtn">Felder leeren</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ COACH TAB ============ -->
+  <section id="tab-coach" class="hide">
+    <div class="panel">
+      <div class="coach-head">
+        <div>
+          <h2>Optimierungs-Coach</h2>
+          <p class="lead" style="margin:0">Analysiert deine Historie und nennt den nächsten kleinen Schritt zum Optimum.</p>
+        </div>
+        <div class="filterbar" style="margin:0">
+          <label>Bohne</label>
+          <select id="coachBean"></select>
+        </div>
+      </div>
+      <div id="coachBody"></div>
     </div>
   </section>
 
@@ -487,7 +543,7 @@ function renderDiag(){
   if(!dIn||!dOut||!dTime||taste===null){box.innerHTML='';return}
   const d=diagnose({doseIn:dIn,yieldOut:dOut,timeSec:dTime,grind:dGrind||0,taste,cremaQ});
   box.innerHTML=`<div class="diag">
-    <h3><span class="pill ${d.cls}">${d.cls_l}</span> Diagnose &amp; Empfehlung für morgen</h3>
+    <h3><span class="pill ${d.cls}">${d.cls_l}</span> Schnell-Check · nur dieser Shot</h3>
     <div class="fix">→ ${d.fix}</div>
     ${d.signals.length?'<div style="font-size:.8rem;color:var(--muted);margin-top:6px">'+d.signals.join(' · ')+'</div>':''}
     <ul>${d.tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
@@ -535,7 +591,8 @@ function saveShot(){
     taste, cremaQ, rating,
     notes:document.getElementById('f-notes').value.trim()
   });
-  save(); toast('Shot gespeichert ☕'); clearForm(); refreshAll();
+  lastBean=bean;
+  save(); toast('Gespeichert – dein nächster Schritt ☕'); clearForm(); refreshAll(); switchTab('coach');
 }
 
 function clearForm(){
@@ -700,6 +757,151 @@ function saveSetup(){
   save();renderSetup();renderRatio();toast('Setup gespeichert');
 }
 
+/* ---------- Optimierungs-Coach ---------- */
+let lastBean='';
+function round05(x){return Math.round(x/0.05)*0.05}
+function exScore(s){
+  let e=0;
+  if(s.taste==='sauer')e-=2; else if(s.taste==='bitter')e+=2;
+  if(s.cremaQ<=1)e-=0.6; else if(s.cremaQ>=4)e+=0.4;
+  if(s.timeSec<setup.tMin)e-=0.6; else if(s.timeSec>setup.tMax)e+=0.6;
+  return e;
+}
+function exState(s){const e=exScore(s);return e<=-1?'under':e>=1?'over':'balanced'}
+
+function coachFor(bean){
+  const idx=new Map(shots.map((s,i)=>[s.id,i]));
+  const hist=shots.filter(s=>s.bean===bean)
+    .sort((a,b)=>a.date===b.date?idx.get(a.id)-idx.get(b.id):(a.date<b.date?-1:1));
+  if(!hist.length) return null;
+  const L=hist[hist.length-1];
+  const target=setup.targetRatio;
+  const eL=exScore(L), stL=exState(L), rL=L.yieldOut/L.doseIn;
+  const best=hist.filter(s=>exState(s)==='balanced'&&(s.rating||0)>=4)
+    .slice().sort((a,b)=>(b.rating||0)-(a.rating||0))[0]||null;
+  const mk=o=>Object.assign({bean,count:hist.length,latest:L,best,stL,ratio:rL},o);
+
+  // 0. need grind to give a precise step
+  if(L.grind==null && stL!=='balanced')
+    return mk({state:stL,headline:'Mahlgrad notieren',
+      fix:'Trag beim nächsten Shot den Mahlgrad mit ein – dann berechne ich den nächsten Schritt exakt.',
+      reasons:['Der Mahlgrad ist der wichtigste Hebel; ohne ihn kann ich die Richtung nicht beziffern.'],progress:40});
+
+  // 1. optimum already reached
+  if(stL==='balanced' && (L.rating||0)>=4)
+    return mk({state:'optimum',headline:'Optimum erreicht 🎯',
+      fix:'Einstellung exakt so halten – das ist dein Rezept für diese Bohne.',
+      reasons:['Ausgewogen, Zeit im Zielfenster und top bewertet.',
+               'Die Werte stehen im Sortenprofil – einfach reproduzieren.'],progress:100});
+
+  // 2. lock the ratio first if it is off target
+  if(Math.abs(rL-target)>=0.2){
+    const ny=Math.round(L.doseIn*target);
+    return mk({state:stL,headline:'Erst die Ratio festnageln',param:'Auslauf',
+      from:L.yieldOut+' g',to:ny+' g',
+      held:['Einwaage '+L.doseIn+' g','Mahlgrad '+(L.grind!=null?fmtGrind(L.grind):'–')],
+      fix:'Auslauf auf '+ny+' g ziehen (Ziel 1:'+target+'), Mahlgrad unverändert.',
+      reasons:['Aktuell 1:'+(Math.round(rL*100)/100).toString().replace('.',',')+', Ziel 1:'+target+'.',
+               'Die Ratio bestimmt die Stärke – die fixiert man, bevor man am Mahlgrad feinjustiert.'],progress:50});
+  }
+
+  // 3. grind search via bracketing (bounds from comparable shots)
+  const comp=hist.filter(s=>s.grind!=null && s.doseIn===L.doseIn && Math.abs(s.yieldOut/s.doseIn-target)<0.3);
+  const sourG=comp.filter(s=>exState(s)==='under').map(s=>s.grind);
+  const bitterG=comp.filter(s=>exState(s)==='over').map(s=>s.grind);
+  const upper=sourG.length?Math.min(...sourG):null;   // optimum is finer than this
+  const lower=bitterG.length?Math.max(...bitterG):null; // optimum is coarser than this
+  const held=['Einwaage '+L.doseIn+' g','Auslauf '+L.yieldOut+' g (1:'+target+')'];
+
+  let ng=null, why='';
+  if(L.grind!=null){
+    if(lower!=null&&upper!=null&&lower<upper){ng=round05((lower+upper)/2);why='bracket'}
+    else if(upper!=null&&lower==null){const st=Math.abs(eL)>=2?0.2:0.1;ng=round05(Math.min(L.grind,upper)-st);why='finer'}
+    else if(lower!=null&&upper==null){const st=Math.abs(eL)>=2?0.2:0.1;ng=round05(Math.max(L.grind,lower)+st);why='coarser'}
+    else if(stL==='under'){ng=round05(L.grind-0.1);why='finer'}
+    else if(stL==='over'){ng=round05(L.grind+0.1);why='coarser'}
+  }
+
+  // balanced taste but not yet a confirmed top shot
+  if(stL==='balanced' && (ng==null||ng===L.grind))
+    return mk({state:'balanced',headline:'Fast am Ziel – jetzt bestätigen',
+      fix:'Geschmacklich ausgewogen. Reproduziere die Einstellung und bewerte erneut; ein 4–5★-Shot macht es offiziell zu deinem Rezept.',
+      reasons:['Ausgewogen und im Zeitfenster – ab hier zählt Konstanz (Tampen, Verteilung).'],progress:85,
+      bounds:{lower,upper,current:L.grind,next:null}});
+
+  if(ng!=null) ng=Math.max(0,round05(ng));
+  if(ng==null||ng===L.grind)
+    return mk({state:stL,headline:'Im Optimum-Korridor',
+      fix:'Der ideale Mahlgrad liegt sehr nah an '+(L.grind!=null?fmtGrind(L.grind):'deiner aktuellen Einstellung')+'. Reproduzieren und auf saubere Puck-Prep achten.',
+      reasons:['Deine Shots grenzen das Optimum bereits eng ein.',
+               'Kleinere Sprünge als die Mühlenauflösung bringen kaum noch einen Unterschied.'],progress:88,
+      bounds:{lower,upper,current:L.grind,next:null}});
+
+  const dir=ng<L.grind?'feiner':'gröber';
+  const head=stL==='under'?'Unterextraktion – einen Tick feiner'
+            :stL==='over'?'Überextraktion – einen Tick gröber'
+            :('Feinschliff: etwas '+dir);
+  const reasons=[];
+  if(why==='bracket')reasons.push('Du hast das Optimum eingegrenzt (zwischen '+fmtGrind(lower)+' und '+fmtGrind(upper)+') – ich halbiere den Abstand, damit du nicht überschießt.');
+  else if(stL==='under')reasons.push('Säuerlich/blass → Wasser läuft zu schnell. Feiner = mehr Widerstand und Extraktion.');
+  else if(stL==='over')reasons.push('Bitter/zu langsam → feiner als nötig. Gröber = schnellerer Durchlauf.');
+  reasons.push('Die Bezugszeit folgt dem Mahlgrad – sie wandert dadurch automatisch '+(dir==='feiner'?'nach oben':'nach unten')+'.');
+  reasons.push('Nur den Mahlgrad ändern, alles andere gleich lassen – so bleibt die Wirkung eindeutig.');
+  if(best && best.grind!=null)reasons.push('Bisher bester Shot: Mahlgrad '+fmtGrind(best.grind)+' · '+best.doseIn+'→'+best.yieldOut+' g · '+best.timeSec+' s ('+'★'.repeat(best.rating)+').');
+  const prog=Math.abs(eL)>=3?35:Math.abs(eL)>=2?52:66;
+  return mk({state:stL,headline:head,param:'Mahlgrad',from:fmtGrind(L.grind),to:fmtGrind(ng),held,
+    fix:'Mahlgrad '+fmtGrind(L.grind)+' → '+fmtGrind(ng)+' ('+dir+'), sonst alles gleich.',
+    reasons,progress:prog,bounds:{lower,upper,current:L.grind,next:ng}});
+}
+
+function coachScale(b){
+  if(!b||b.current==null) return '';
+  const vals=[b.lower,b.upper,b.current,b.next].filter(v=>v!=null);
+  if(vals.length<2) return '';
+  let lo=Math.min(...vals),hi=Math.max(...vals);
+  if(lo===hi){lo-=0.3;hi+=0.3}
+  const pad=(hi-lo)*0.2; lo-=pad; hi+=pad;
+  const pos=v=>((v-lo)/(hi-lo))*100;
+  let inner='';
+  if(b.lower!=null&&b.upper!=null&&b.lower<b.upper)
+    inner+='<div class="scale-zone" style="left:'+pos(b.lower)+'%;right:'+(100-pos(b.upper))+'%"></div>';
+  inner+='<div class="scale-mark cur" style="left:'+pos(b.current)+'%"></div>'+
+         '<div class="scale-lab" style="left:'+pos(b.current)+'%;top:-21px;color:#fff">jetzt '+fmtGrind(b.current)+'</div>';
+  if(b.next!=null)
+    inner+='<div class="scale-mark next" style="left:'+pos(b.next)+'%"></div>'+
+           '<div class="scale-lab" style="left:'+pos(b.next)+'%;bottom:-23px;color:var(--accent)">Ziel '+fmtGrind(b.next)+'</div>';
+  return '<div class="scale"><div class="scale-title">Mahlgrad-Korridor</div>'+
+    '<div class="scale-track">'+inner+'</div>'+
+    '<div class="scale-ends"><span>← feiner · mehr Körper</span><span>gröber · spritziger →</span></div></div>';
+}
+
+function renderCoach(){
+  const sel=document.getElementById('coachBean');
+  const body=document.getElementById('coachBody');
+  const beans=[...new Set(shots.map(s=>s.bean))];
+  if(!beans.length){sel.innerHTML='';body.innerHTML='<p class="empty">Trag zuerst einen Shot ein – dann analysiere ich deinen nächsten Schritt.</p>';return}
+  let cur=(sel.value&&beans.includes(sel.value))?sel.value:(lastBean&&beans.includes(lastBean)?lastBean:beans[beans.length-1]);
+  sel.innerHTML=beans.map(b=>'<option'+(b===cur?' selected':'')+'>'+esc(b)+'</option>').join('');
+  const c=coachFor(cur);
+  if(!c){body.innerHTML='<p class="empty">Keine Daten.</p>';return}
+  const sm=({under:['under','Unterextraktion'],over:['over','Überextraktion'],balanced:['ok','Ausgewogen'],optimum:['ok','Optimum']}[c.state])||['','Analyse'];
+  const hold=!c.param;
+  body.innerHTML=
+    '<div class="coach-state"><span class="pill '+sm[0]+'">'+sm[1]+'</span>'+
+      '<span class="cnt">'+c.count+' Shot'+(c.count>1?'s':'')+' erfasst</span></div>'+
+    '<div class="coach-rec'+(hold?' hold':'')+'">'+
+      '<div class="coach-rec-label">'+(hold?'Empfehlung':'Nächster Schritt')+'</div>'+
+      (hold?'':'<div class="coach-change"><span class="cc-param">'+c.param+'</span>'+
+        '<span class="cc-from">'+c.from+'</span><span class="cc-arrow">→</span><span class="cc-to">'+c.to+'</span></div>')+
+      '<div class="coach-fix">'+c.fix+'</div>'+
+      (c.held&&c.held.length?'<div class="coach-held">Gleich lassen: '+c.held.map(h=>'<span>'+esc(h)+'</span>').join('')+'</div>':'')+
+    '</div>'+
+    coachScale(c.bounds)+
+    '<div class="coach-progress"><div class="cp-track"><div class="cp-fill" style="width:'+c.progress+'%"></div></div>'+
+      '<div class="cp-label"><span>Weg zum Optimum</span><span>'+c.progress+'%</span></div></div>'+
+    '<ul class="coach-why">'+c.reasons.map(r=>'<li>'+r+'</li>').join('')+'</ul>';
+}
+
 /* ---------- Util ---------- */
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function toast(m,err){const t=document.getElementById('toast');t.textContent=m;
@@ -707,11 +909,12 @@ function toast(m,err){const t=document.getElementById('toast');t.textContent=m;
   t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
-  ['log','profiles','history','settings'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hide',n!==name));
+  ['log','coach','profiles','history','settings'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hide',n!==name));
   if(name==='history'){renderHistory();renderChart()}
   if(name==='profiles')renderProfiles();
+  if(name==='coach')renderCoach();
 }
-function refreshAll(){refreshDropdowns();renderProfiles();renderHistory();renderChart();renderSetup()}
+function refreshAll(){refreshDropdowns();renderProfiles();renderHistory();renderChart();renderSetup();renderCoach()}
 
 /* ---------- Wire up ---------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
@@ -727,6 +930,7 @@ document.getElementById('saveBtn').onclick=saveShot;
 document.getElementById('clearBtn').onclick=clearForm;
 document.getElementById('saveSetup').onclick=saveSetup;
 document.getElementById('wipeBtn').onclick=()=>{if(confirm('Wirklich ALLE Shots & Setup löschen?')){localStorage.clear();location.reload()}};
+document.getElementById('coachBean').onchange=renderCoach;
 document.getElementById('histFilter').onchange=renderHistory;
 document.getElementById('chartFilter').onchange=renderChart;
 document.getElementById('chartMetric').onchange=renderChart;
