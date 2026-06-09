@@ -95,6 +95,44 @@
   select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238d8983' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
   textarea{resize:vertical;min-height:66px}
 
+  /* custom number steppers */
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .numwrap{position:relative;display:block}
+  .numwrap input{padding-right:38px}
+  .stepper{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px}
+  .stepper button{
+    width:23px;height:15px;border:1px solid var(--line);background:var(--card2);color:var(--muted);
+    border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:.14s;
+  }
+  .stepper button:hover{color:#1a1208;background:var(--accent-grad);border-color:transparent;transform:scale(1.08)}
+  .stepper button:active{transform:scale(.94)}
+  .stepper svg{width:9px;height:9px;display:block}
+
+  /* searchable bean combobox */
+  .combo{position:relative}
+  .combo input{padding-right:38px}
+  .combo-caret{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;
+    border:none;background:transparent;color:var(--muted);cursor:pointer;display:flex;
+    align-items:center;justify-content:center;transition:.18s;border-radius:7px;
+  }
+  .combo-caret:hover{color:var(--accent);background:var(--card2)}
+  .combo.open .combo-caret{transform:translateY(-50%) rotate(180deg);color:var(--accent)}
+  .combo-list{
+    position:absolute;top:calc(100% + 7px);left:0;right:0;background:#14141a;
+    border:1px solid var(--line2);border-radius:var(--rs);padding:6px;z-index:40;
+    max-height:230px;overflow:auto;box-shadow:0 22px 46px -14px rgba(0,0,0,.75);display:none;
+    backdrop-filter:blur(12px);
+  }
+  .combo.open .combo-list{display:block;animation:popin .16s ease}
+  @keyframes popin{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+  .combo-list .opt{padding:10px 12px;border-radius:9px;cursor:pointer;font-size:.92rem;color:var(--text);transition:.12s;display:flex;align-items:center;gap:9px}
+  .combo-list .opt::before{content:"☕";font-size:.85rem;opacity:.5}
+  .combo-list .opt:hover{background:var(--card2);color:var(--accent)}
+  .combo-list .none{padding:10px 12px;color:var(--faint);font-size:.85rem;font-style:italic}
+
   .seg{display:flex;gap:7px}
   .seg button{
     flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--muted);
@@ -224,8 +262,13 @@
       <div class="grid">
         <div class="field">
           <label>Kaffeesorte</label>
-          <input id="f-bean" list="beanList" placeholder="z.B. Lavazza Espresso">
-          <datalist id="beanList"></datalist>
+          <div class="combo" id="beanCombo">
+            <input id="f-bean" autocomplete="off" placeholder="Tippen oder ▾ wählen">
+            <button type="button" class="combo-caret" id="beanCaret" tabindex="-1" aria-label="Sorten anzeigen">
+              <svg viewBox="0 0 12 8" width="12" height="8" fill="none"><path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="combo-list" id="beanList"></div>
+          </div>
         </div>
         <div class="field">
           <label>Röster / Marke</label>
@@ -242,7 +285,6 @@
         <div class="field"><label>Auslauf in Tasse (g)</label><input id="f-out" type="number" step="0.1" placeholder="34"></div>
         <div class="field"><label>Bezugszeit (s)</label><input id="f-time" type="number" step="1" placeholder="28"></div>
         <div class="field"><label>Mahlgrad (Rad)</label><input id="f-grind" type="number" step="0.05" placeholder="5.75"></div>
-        <div class="field"><label>Temperatur (°C)</label><input id="f-temp" type="number" step="1" placeholder="optional"></div>
       </div>
 
       <div class="ratio-box" id="ratioBox">
@@ -394,7 +436,7 @@ function uid(){return 's'+Math.random().toString(36).slice(2,9)}
 function seedShots(){
   return [{
     id:uid(), date:'2026-06-09', bean:'Lavazza Espresso', roaster:'Lavazza',
-    doseIn:17, yieldOut:34, timeSec:28, grind:5.75, tempC:null,
+    doseIn:17, yieldOut:34, timeSec:28, grind:5.75,
     taste:'sauer', cremaQ:1, rating:3,
     notes:'Crema etwas blass & grobporig, leicht säuerlich. Erster getrackter Shot.'
   }];
@@ -490,7 +532,6 @@ function saveShot(){
     date:document.getElementById('f-date').value||today(),
     doseIn:dIn, yieldOut:dOut, timeSec:dTime,
     grind:+document.getElementById('f-grind').value||null,
-    tempC:+document.getElementById('f-temp').value||null,
     taste, cremaQ, rating,
     notes:document.getElementById('f-notes').value.trim()
   });
@@ -498,7 +539,7 @@ function saveShot(){
 }
 
 function clearForm(){
-  ['f-roaster','f-temp','f-notes'].forEach(id=>document.getElementById(id).value='');
+  ['f-roaster','f-notes'].forEach(id=>document.getElementById(id).value='');
   taste=null;rating=0;cremaQ=3;
   document.getElementById('f-crema').value='3';
   document.querySelectorAll('#tasteSeg button').forEach(b=>b.classList.remove('on'));
@@ -538,7 +579,6 @@ function renderProfiles(){
         <div><span>Auslauf</span><b>${s.yieldOut} g</b></div>
         <div><span>Ratio</span><b>1:${(Math.round(r*100)/100).toString().replace('.',',')}</b></div>
         <div><span>Zeit</span><b>${s.timeSec} s</b></div>
-        <div><span>Temp.</span><b>${s.tempC?s.tempC+' °C':'–'}</b></div>
       </div>
       <button class="btn useit" data-bean="${esc(k)}">Diese Einstellung nutzen</button>
     </div>`;
@@ -554,7 +594,6 @@ function useProfile(bean){
   document.getElementById('f-out').value=s.yieldOut;
   document.getElementById('f-time').value=s.timeSec;
   document.getElementById('f-grind').value=s.grind??'';
-  document.getElementById('f-temp').value=s.tempC??'';
   document.getElementById('f-date').value=today();
   renderRatio();
   toast('Profil „'+bean+'“ geladen – jetzt nur Ergebnis eintragen');
@@ -631,7 +670,7 @@ function renderChart(){
 /* ---------- Dropdowns ---------- */
 function refreshDropdowns(){
   const beans=[...new Set(shots.map(s=>s.bean))];
-  document.getElementById('beanList').innerHTML=beans.map(b=>'<option value="'+esc(b)+'">').join('');
+  if(beanCombo.classList.contains('open')) renderBeanList(document.getElementById('f-bean').value);
   ['histFilter','chartFilter'].forEach(id=>{
     const sel=document.getElementById(id);const cur=sel.value;
     const pre=id==='histFilter'?'<option value="">Alle Sorten</option>':'';
@@ -706,6 +745,41 @@ document.getElementById('importFile').onchange=e=>{
     if(d.shots)shots=d.shots;if(d.setup)setup=d.setup;save();refreshAll();toast('Import erfolgreich');
   }catch(err){toast('Import fehlgeschlagen',true)}};r.readAsText(f);
 };
+
+/* ---------- Custom number steppers ---------- */
+const CHEV_UP='<svg viewBox="0 0 12 8" fill="none"><path d="M1 6l5-5 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV_DN='<svg viewBox="0 0 12 8" fill="none"><path d="M1 2l5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+document.querySelectorAll('input[type=number]').forEach(inp=>{
+  const wrap=document.createElement('div');wrap.className='numwrap';
+  inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+  const st=document.createElement('div');st.className='stepper';
+  const mk=(html,dir)=>{const b=document.createElement('button');b.type='button';b.innerHTML=html;
+    b.onclick=()=>{dir>0?inp.stepUp():inp.stepDown();inp.dispatchEvent(new Event('input',{bubbles:true}))};return b};
+  st.appendChild(mk(CHEV_UP,1));st.appendChild(mk(CHEV_DN,-1));wrap.appendChild(st);
+});
+
+/* ---------- Bean combobox ---------- */
+const beanCombo=document.getElementById('beanCombo');
+const beanInput=document.getElementById('f-bean');
+const beanCaret=document.getElementById('beanCaret');
+const beanListEl=document.getElementById('beanList');
+function renderBeanList(filter){
+  const beans=[...new Set(shots.map(s=>s.bean))].sort((a,b)=>a.localeCompare(b));
+  const f=(filter||'').trim().toLowerCase();
+  const opts=beans.filter(b=>!f||b.toLowerCase().includes(f));
+  beanListEl.innerHTML = opts.length
+    ? opts.map(b=>'<div class="opt">'+esc(b)+'</div>').join('')
+    : '<div class="none">Keine bekannte Sorte – einfach neu eintippen.</div>';
+  beanListEl.querySelectorAll('.opt').forEach(o=>o.onmousedown=e=>{
+    e.preventDefault();beanInput.value=o.textContent;closeBean();renderRatio();renderDiag();
+  });
+}
+function openBean(filter){renderBeanList(filter);beanCombo.classList.add('open')}
+function closeBean(){beanCombo.classList.remove('open')}
+beanCaret.onclick=()=>beanCombo.classList.contains('open')?closeBean():openBean('');
+beanInput.onfocus=()=>openBean('');
+beanInput.oninput=()=>openBean(beanInput.value);
+document.addEventListener('click',e=>{if(!beanCombo.contains(e.target))closeBean()});
 
 /* ---------- Init ---------- */
 document.getElementById('f-date').value=today();
