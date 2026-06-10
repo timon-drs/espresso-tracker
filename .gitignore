@@ -1,0 +1,10 @@
+# Windows shortcuts & OS cruft
+*.lnk
+Thumbs.db
+desktop.ini
+
+# macOS
+.DS_Store
+
+# Local backups / exports
+espresso-tracker-backup*.json
