@@ -167,6 +167,7 @@
   }
   .ratio-box .lbl{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
   .ratio-box .big{font-size:1.8rem;font-weight:720;letter-spacing:-.02em;color:var(--accent)}
+  .ratio-box .rsub{font-size:.72rem;color:var(--muted);margin-top:4px;max-width:230px}
   .verdict-window{font-size:.8rem;padding:6px 13px;border-radius:100px;font-weight:600;display:inline-block}
 
   /* ---- Diagnosis ---- */
@@ -338,7 +339,7 @@
       </div>
 
       <div class="ratio-box" id="ratioBox">
-        <div><div class="lbl">Brew Ratio</div><div class="big" id="ratioVal">–</div></div>
+        <div><div class="lbl">Brew Ratio</div><div class="big" id="ratioVal">–</div><div class="rsub" id="ratioTarget"></div></div>
         <div><div class="lbl">Flow Rate</div><div class="big" id="flowVal">–</div></div>
         <div id="windowWrap"></div>
       </div>
@@ -463,11 +464,11 @@
       <div class="grid" style="margin-top:22px">
         <div class="field"><label>Espresso machine</label><input id="s-machine"></div>
         <div class="field"><label>Grinder</label><input id="s-grinder"></div>
-        <div class="field"><label>Target ratio (1:x)</label><input id="s-ratio" type="number" step="0.1"></div>
+        <div class="field"><label>Default ratio (no roast set)</label><input id="s-ratio" type="number" step="0.1"></div>
         <div class="field"><label>Target time from (s)</label><input id="s-tmin" type="number"></div>
         <div class="field"><label>Target time to (s)</label><input id="s-tmax" type="number"></div>
       </div>
-      <p class="hint" style="margin-top:14px">These targets define the “ideal window” and the diagnosis logic. Default for Gaggia-style espresso: ratio 1:2, 25–32 s.</p>
+      <p class="hint" style="margin-top:14px">Brew-ratio targets now adapt to <b>roast level</b> and your results — Light ≈ 1:2.5 · Medium ≈ 1:2.1 · Dark ≈ 1:1.9 · no roast → the default above — then fine-tune per bean as you log shots. The time window (default 25–32 s) drives the diagnosis logic.</p>
       <div class="row" style="margin-top:18px">
         <button class="btn" id="saveSetup">Save setup</button>
         <button class="btn ghost" id="wipeBtn">Delete all data</button>
@@ -513,7 +514,8 @@ function seedShots(){
 }
 
 /* ---------- Quick single-shot diagnosis ---------- */
-function diagnose(s){
+function diagnose(s,target){
+  target=target||setup.targetRatio;
   const ratio = s.yieldOut/s.doseIn;
   const flow = s.yieldOut/s.timeSec;
   let score=0;
@@ -529,7 +531,7 @@ function diagnose(s){
   if(score<=-1){
     cls='under'; cls_l='Under-extraction';
     fix='Grind finer — lower the dial by ~0.25 ('+fmtGrind(s.grind)+' → '+fmtGrind(s.grind-0.25)+')';
-    tips=['Keep dose ('+s.doseIn+' g) and target yield ('+s.doseIn*setup.targetRatio+' g) constant.',
+    tips=['Keep dose ('+s.doseIn+' g) and target yield ('+Math.round(s.doseIn*target)+' g) constant.',
           'Finer = more resistance → time rises, sourness fades, crema gets finer.',
           'Change only the grind so you can attribute the effect cleanly.'];
   } else if(score>=1){
@@ -556,7 +558,7 @@ function renderDiag(){
   const dTime=+document.getElementById('f-time').value;
   const dGrind=+document.getElementById('f-grind').value;
   if(!dIn||!dOut||!dTime||taste===null){box.innerHTML='';return}
-  const d=diagnose({doseIn:dIn,yieldOut:dOut,timeSec:dTime,grind:dGrind||0,taste,cremaQ});
+  const d=diagnose({doseIn:dIn,yieldOut:dOut,timeSec:dTime,grind:dGrind||0,taste,cremaQ},formTarget().target);
   box.innerHTML=`<div class="diag">
     <h3><span class="pill ${d.cls}">${d.cls_l}</span> Quick check · this shot only</h3>
     <div class="fix">→ ${d.fix}</div>
@@ -566,16 +568,22 @@ function renderDiag(){
 }
 
 /* ---------- Ratio live box ---------- */
+function formTarget(){
+  const bean=document.getElementById('f-bean').value.trim();
+  const roast=document.getElementById('f-roast').value||undefined;
+  return adaptiveTarget(bean?histForBean(bean):[], roast);
+}
 function renderRatio(){
   const dIn=+document.getElementById('f-in').value;
   const dOut=+document.getElementById('f-out').value;
   const dTime=+document.getElementById('f-time').value;
   const rv=document.getElementById('ratioVal'), fv=document.getElementById('flowVal');
   const ww=document.getElementById('windowWrap');
+  const ti=formTarget(), tgt=ti.target;
+  document.getElementById('ratioTarget').textContent='target 1:'+fmtNum(tgt)+' · '+ti.source;
   if(dIn&&dOut){
     const r=dOut/dIn;
     rv.textContent='1:'+fmtNum(r);
-    const tgt=setup.targetRatio;
     let col=Math.abs(r-tgt)<=0.15?'var(--balanced)':(r<tgt?'var(--sour)':'var(--bitter)');
     rv.style.color=col;
   } else {rv.textContent='–';rv.style.color='var(--accent)'}
@@ -811,6 +819,15 @@ const ESPRESSO_KB = {
     dark:   'Dark roasts are soluble and extract fast — they lean bitter, so they usually want a coarser grind and a cooler brew.',
     unknown:''
   },
+  // research-based brew-ratio target by roast (then adapted per bean from results)
+  // Light = denser/less soluble → longer ratio raises extraction & tames acidity;
+  // Dark = porous/very soluble → shorter ratio avoids bitterness. (Complete Home Barista, Clive Coffee)
+  ratioByRoast: {
+    light:   {default:2.5, range:[2.2,3.0]},
+    medium:  {default:2.1, range:[1.9,2.4]},
+    dark:    {default:1.9, range:[1.7,2.1]},
+    unknown: {default:2.0, range:[1.8,2.4]}
+  },
   // diagnostic rules, evaluated against extracted signals
   rules: [
     {
@@ -874,16 +891,51 @@ const ESPRESSO_KB = {
   ]
 };
 
+/* ---------- Adaptive brew-ratio target ---------- */
+function clamp(x,lo,hi){return Math.max(lo,Math.min(hi,x))}
+function latestRoast(hist){for(let i=hist.length-1;i>=0;i--){if(hist[i].roast)return hist[i].roast}return 'unknown'}
+function histForBean(bean){
+  const idx=new Map(shots.map((s,i)=>[s.id,i]));
+  return shots.filter(s=>s.bean===bean)
+    .sort((a,b)=>a.date===b.date?idx.get(a.id)-idx.get(b.id):(a.date<b.date?-1:1));
+}
+// Roast sets the starting target; results adapt it within the roast's range.
+function adaptiveTarget(hist, roastOverride){
+  const roast = roastOverride || latestRoast(hist||[]) || 'unknown';
+  const spec = ESPRESSO_KB.ratioByRoast[roast] || ESPRESSO_KB.ratioByRoast.unknown;
+  let base = roast==='unknown' ? (setup.targetRatio||2.0) : spec.default;
+  let lo=spec.range[0], hi=spec.range[1];
+  if(roast==='unknown'){ lo=Math.min(lo,base-0.2); hi=Math.max(hi,base+0.2); }
+  const evid=(hist||[]).filter(s=>s.grind!=null);
+  const best=(hist||[]).filter(s=>exState(s)==='balanced'&&(s.rating||0)>=4)
+    .slice().sort((a,b)=>(b.rating||0)-(a.rating||0))[0];
+  let target=base, source=(roast==='unknown'?'default ratio (no roast set)':roast+' roast default');
+  if(best){
+    target=clamp(best.yieldOut/best.doseIn, lo-0.1, hi+0.1);
+    source='learned from your best shot';
+  } else if(evid.length>=2){
+    const recent=evid.slice(-4);
+    const sour=recent.filter(s=>exState(s)==='under').length;
+    const bitter=recent.filter(s=>exState(s)==='over').length;
+    if(sour-bitter>=2){ target=clamp(base+0.15,lo,hi); source=roast+' roast · nudged longer (kept tasting sour)'; }
+    else if(bitter-sour>=2){ target=clamp(base-0.15,lo,hi); source=roast+' roast · nudged shorter (kept tasting bitter)'; }
+  }
+  target=Math.round(target*20)/20;
+  return {target, range:[lo,hi], roast, source, base};
+}
+
 /* ---------- Inference engine (generic — consumes the KB) ---------- */
 function buildCtx(hist){
-  const L=hist[hist.length-1], target=setup.targetRatio;
+  const L=hist[hist.length-1];
+  let roast='unknown'; for(let i=hist.length-1;i>=0;i--){if(hist[i].roast){roast=hist[i].roast;break}}
+  const ti=adaptiveTarget(hist, roast);
+  const target=ti.target;
   const comp=hist.filter(s=>s.grind!=null && s.doseIn===L.doseIn && Math.abs(s.yieldOut/s.doseIn-target)<0.3);
   const sourG=comp.filter(s=>exState(s)==='under').map(s=>s.grind);
   const bitterG=comp.filter(s=>exState(s)==='over').map(s=>s.grind);
   const best=hist.filter(s=>exState(s)==='balanced'&&(s.rating||0)>=4)
     .slice().sort((a,b)=>(b.rating||0)-(a.rating||0))[0]||null;
-  let roast='unknown'; for(let i=hist.length-1;i>=0;i--){if(hist[i].roast){roast=hist[i].roast;break}}
-  return {target, tMin:setup.tMin, tMax:setup.tMax,
+  return {target, targetInfo:ti, tMin:setup.tMin, tMax:setup.tMax,
     bounds:{lower:bitterG.length?Math.max(...bitterG):null, upper:sourG.length?Math.min(...sourG):null},
     best, roast};
 }
@@ -987,6 +1039,7 @@ function coachFor(bean){
   return Object.assign(rec,{
     bean, count:hist.length,
     diagnosis:top.label, source:top.source,
+    ratioTarget: ctx.targetInfo,
     effects: rec.move ? ESPRESSO_KB.effects[rec.move] : null,
     alternates: fired.slice(1,3).map(r=>r.label),
     trace: fired.map(r=>r.id)
@@ -1041,6 +1094,7 @@ function renderCoach(){
     '<ul class="coach-why">'+c.reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'+
     '<div class="coach-meta">'+
       (c.diagnosis?'<div><span class="mk">Diagnosis</span> '+esc(c.diagnosis)+'</div>':'')+
+      (c.ratioTarget?'<div><span class="mk">Ratio target</span> 1:'+fmtNum(c.ratioTarget.target)+' · '+esc(c.ratioTarget.source)+'</div>':'')+
       (c.effects&&c.effects.length?'<div><span class="mk">Expected</span> '+esc(c.effects.join(' · '))+'</div>':'')+
       (c.source?'<div><span class="mk">Based on</span> '+esc(c.source)+'</div>':'')+
       (c.alternates&&c.alternates.length?'<div><span class="mk">Also weighed</span> '+esc(c.alternates.join(' · '))+'</div>':'')+
@@ -1070,6 +1124,7 @@ document.getElementById('starBox').querySelectorAll('span').forEach(s=>s.onclick
   rating=+s.dataset.s;document.querySelectorAll('#starBox span').forEach(x=>x.classList.toggle('on',+x.dataset.s<=rating));
 });
 document.getElementById('f-crema').onchange=e=>{cremaQ=+e.target.value;renderDiag()};
+document.getElementById('f-roast').onchange=()=>{renderRatio();renderDiag()};
 ['f-in','f-out','f-time','f-grind'].forEach(id=>document.getElementById(id).oninput=()=>{renderRatio();renderDiag()});
 document.getElementById('saveBtn').onclick=saveShot;
 document.getElementById('clearBtn').onclick=clearForm;
@@ -1127,7 +1182,7 @@ function openBean(filter){renderBeanList(filter);beanCombo.classList.add('open')
 function closeBean(){beanCombo.classList.remove('open')}
 beanCaret.onclick=()=>beanCombo.classList.contains('open')?closeBean():openBean('');
 beanInput.onfocus=()=>openBean('');
-beanInput.oninput=()=>openBean(beanInput.value);
+beanInput.oninput=()=>{openBean(beanInput.value);renderRatio();renderDiag()};
 document.addEventListener('click',e=>{if(!beanCombo.contains(e.target))closeBean()});
 
 /* ---------- Init ---------- */
