@@ -133,6 +133,34 @@
   .combo-list .opt:hover{background:var(--card2);color:var(--accent)}
   .combo-list .none{padding:10px 12px;color:var(--faint);font-size:.85rem;font-style:italic}
 
+  /* taste slider */
+  .tlabel{font-weight:600;color:var(--faint);text-transform:none;letter-spacing:0;font-size:.74rem;margin-left:6px}
+  .tlabel.set{color:var(--accent)}
+  .taste-range{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:100px;padding:0;border:none;margin:8px 0 2px;
+    background:linear-gradient(90deg,var(--sour),var(--balanced) 50%,var(--bitter));cursor:pointer}
+  .taste-range:focus{outline:none;box-shadow:none}
+  .taste-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:3px solid var(--accent);box-shadow:0 3px 10px rgba(0,0,0,.5);cursor:grab;transition:transform .1s}
+  .taste-range::-webkit-slider-thumb:active{transform:scale(1.15);cursor:grabbing}
+  .taste-range::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 3px 10px rgba(0,0,0,.5);cursor:grab}
+  .taste-ends{display:flex;justify-content:space-between;font-size:.68rem;color:var(--faint);margin-top:5px}
+
+  .beanhint{margin-top:8px;font-size:.78rem;color:var(--balanced);background:rgba(95,208,137,.1);
+    border:1px solid rgba(95,208,137,.28);border-radius:9px;padding:7px 11px}
+  .beanhint b{color:var(--text);text-transform:capitalize}
+
+  /* setup: KB table + lookup card */
+  .kbtable{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px}
+  .kbtable th,.kbtable td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .kbtable th{color:var(--faint);font-size:.66rem;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+  .kbtable td:first-child{color:var(--accent);font-weight:600;text-transform:capitalize}
+  .lookup-card{background:var(--card2);border:1px solid var(--line2);border-radius:var(--r);padding:20px;margin-top:16px}
+  .lookup-card h3{margin:0 0 14px;font-size:1.1rem;font-weight:640;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .lookup-card .specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px 16px;font-size:.85rem;margin-bottom:14px}
+  .lookup-card .specs>div{display:flex;flex-direction:column;gap:1px}
+  .lookup-card .specs b{color:var(--text);font-weight:640;font-size:1.02rem}
+  .lookup-card .specs span{color:var(--faint);font-size:.66rem;text-transform:uppercase;letter-spacing:.6px}
+
   .seg{display:flex;gap:7px}
   .seg button{
     flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--muted);
@@ -288,7 +316,7 @@
 <div class="tabwrap wrap">
   <div class="tabs">
     <button class="tab active" data-tab="log">New Shot</button>
-    <button class="tab" data-tab="coach">🎯 Coach</button>
+    <button class="tab" data-tab="coach">Coach</button>
     <button class="tab" data-tab="profiles">Bean Profiles</button>
     <button class="tab" data-tab="history">History</button>
     <button class="tab" data-tab="settings">Setup</button>
@@ -311,6 +339,7 @@
             </button>
             <div class="combo-list" id="beanList"></div>
           </div>
+          <div class="beanhint hide" id="beanHint"></div>
         </div>
         <div class="field">
           <label>Roaster / brand</label>
@@ -346,12 +375,9 @@
 
       <div class="grid" style="margin-top:18px">
         <div class="field">
-          <label>Taste</label>
-          <div class="seg" id="tasteSeg">
-            <button type="button" data-v="sour">Sour</button>
-            <button type="button" data-v="balanced">Balanced</button>
-            <button type="button" data-v="bitter">Bitter</button>
-          </div>
+          <label>Taste <span class="tlabel" id="tasteLabel">— slide to set —</span></label>
+          <input type="range" id="f-taste" class="taste-range" min="-3" max="3" step="1" value="0">
+          <div class="taste-ends"><span>← sour</span><span>balanced</span><span>bitter →</span></div>
         </div>
         <div class="field">
           <label>Crema quality</label>
@@ -449,6 +475,7 @@
           <option value="grind">Grind setting</option>
           <option value="timeSec">Shot time</option>
           <option value="ratio">Brew ratio</option>
+          <option value="tasteVal">Taste (sour↔bitter)</option>
           <option value="rating">Rating</option>
         </select>
       </div>
@@ -460,15 +487,33 @@
   <!-- ============ SETTINGS TAB ============ -->
   <section id="tab-settings" class="hide">
     <div class="panel">
-      <h2>My Setup</h2>
+      <h2>First-try lookup</h2>
+      <p class="lead">Type a coffee brand or type — the knowledge base sets a reliable starting recipe so your first shot isn't a blind guess.</p>
+      <div class="filterbar">
+        <input id="lookupInput" placeholder="e.g. Lavazza Super Crema, Illy, a light single origin…" style="flex:1;min-width:220px">
+        <button class="btn" id="lookupBtn">Look up</button>
+      </div>
+      <div id="lookupResult"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Equipment</h2>
       <div class="grid" style="margin-top:22px">
         <div class="field"><label>Espresso machine</label><input id="s-machine"></div>
         <div class="field"><label>Grinder</label><input id="s-grinder"></div>
-        <div class="field"><label>Default ratio (no roast set)</label><input id="s-ratio" type="number" step="0.1"></div>
-        <div class="field"><label>Target time from (s)</label><input id="s-tmin" type="number"></div>
-        <div class="field"><label>Target time to (s)</label><input id="s-tmax" type="number"></div>
       </div>
-      <p class="hint" style="margin-top:14px">Brew-ratio targets now adapt to <b>roast level</b> and your results — Light ≈ 1:2.5 · Medium ≈ 1:2.1 · Dark ≈ 1:1.9 · no roast → the default above — then fine-tune per bean as you log shots. The time window (default 25–32 s) drives the diagnosis logic.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Targets by roast</h2>
+      <p class="hint">Brew ratio and shot time are chosen by <b>roast level</b>, then fine-tune per bean from your results — you never set them blindly. Set the roast on a shot (or use the lookup above) and these apply automatically.</p>
+      <div style="overflow-x:auto"><table class="kbtable" id="roastTable"></table></div>
+      <p class="hint" style="margin-top:14px">No, it isn't always 25–32 s — that's the classic <i>medium-roast</i> guideline. Shot time follows the grind, so the coach uses the matching window per roast (light ~28–38 s, dark ~22–30 s). The values below are only the fallback for a bean with <b>no roast set</b>.</p>
+      <div class="grid" style="margin-top:14px">
+        <div class="field"><label>Fallback ratio (no roast)</label><input id="s-ratio" type="number" step="0.1"></div>
+        <div class="field"><label>Fallback time from (s)</label><input id="s-tmin" type="number"></div>
+        <div class="field"><label>Fallback time to (s)</label><input id="s-tmax" type="number"></div>
+      </div>
       <div class="row" style="margin-top:18px">
         <button class="btn" id="saveSetup">Save setup</button>
         <button class="btn ghost" id="wipeBtn">Delete all data</button>
@@ -496,36 +541,46 @@ function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 function save(){localStorage.setItem(LS_SHOTS,JSON.stringify(shots));localStorage.setItem(LS_SETUP,JSON.stringify(setup))}
 function uid(){return 's'+Math.random().toString(36).slice(2,9)}
 
-// migrate older German taste tokens to English
+// Taste model: numeric tasteVal in [-3..+3] (−sour ↔ +bitter); token derived for colours/legacy.
 function migrateTaste(t){return t==='sauer'?'sour':t==='ausgewogen'?'balanced':t}
+function tasteToken(v){return v<=-1?'sour':v>=1?'bitter':'balanced'}
+const TASTE_LABELS={'-3':'Very sour','-2':'Sour','-1':'Slightly sour','0':'Balanced','1':'Slightly bitter','2':'Bitter','3':'Very bitter'};
+function tasteLabel(v){return TASTE_LABELS[String(Math.round(v==null?0:v))]||'Balanced'}
+function migrateShot(s){
+  if(s.tasteVal==null){const t=migrateTaste(s.taste);s.tasteVal=t==='sour'?-2:t==='bitter'?2:0;}
+  s.tasteVal=Math.max(-3,Math.min(3,s.tasteVal));
+  s.taste=tasteToken(s.tasteVal);
+  return s;
+}
 
 let setup = load(LS_SETUP) || {...defaultSetup};
-let shots = (load(LS_SHOTS) || seedShots()).map(s=>({...s,taste:migrateTaste(s.taste)}));
-let taste = null, rating = 0, cremaQ = 3;
+let shots = (load(LS_SHOTS) || seedShots()).map(migrateShot);
+let tasteVal = 0, tasteTouched = false, rating = 0, cremaQ = 3;
 let sortKey='date', sortDir=-1;
 
 function seedShots(){
   return [{
     id:uid(), date:'2026-06-09', bean:'Lavazza Espresso', roaster:'Lavazza',
     doseIn:17, yieldOut:34, timeSec:28, grind:5.75,
-    taste:'sour', cremaQ:1, rating:3,
+    tasteVal:-2, taste:'sour', cremaQ:1, rating:3,
     notes:'Crema a bit pale & coarse, slightly sour. First tracked shot.'
   }];
 }
 
 /* ---------- Quick single-shot diagnosis ---------- */
-function diagnose(s,target){
-  target=target||setup.targetRatio;
+function diagnose(s,target,win){
+  target=target||setup.targetRatio; win=win||[setup.tMin,setup.tMax];
   const ratio = s.yieldOut/s.doseIn;
   const flow = s.yieldOut/s.timeSec;
   let score=0;
   const signals=[];
-  if(s.taste==='sour'){score-=2;signals.push('Sour taste → under-extraction')}
-  if(s.taste==='bitter'){score+=2;signals.push('Bitter taste → over-extraction')}
+  const tv=s.tasteVal!=null?s.tasteVal:0;
+  if(tv<=-1){score+=tv;signals.push(tasteLabel(tv)+' → under-extraction')}
+  else if(tv>=1){score+=tv;signals.push(tasteLabel(tv)+' → over-extraction')}
   if(s.cremaQ<=1){score-=1;signals.push('Pale, coarse crema → flow too fast')}
   if(s.cremaQ>=4){score+=0.5;signals.push('Very dark/spotted crema → possibly too fine')}
-  if(s.timeSec < setup.tMin){score-=1;signals.push('Shot time below target window ('+setup.tMin+'s) → too coarse')}
-  if(s.timeSec > setup.tMax){score+=1;signals.push('Shot time above target window ('+setup.tMax+'s) → too fine')}
+  if(s.timeSec < win[0]){score-=1;signals.push('Shot time below window ('+win[0]+'s) → too coarse')}
+  if(s.timeSec > win[1]){score+=1;signals.push('Shot time above window ('+win[1]+'s) → too fine')}
 
   let cls, cls_l, fix, tips=[];
   if(score<=-1){
@@ -557,8 +612,8 @@ function renderDiag(){
   const dOut=+document.getElementById('f-out').value;
   const dTime=+document.getElementById('f-time').value;
   const dGrind=+document.getElementById('f-grind').value;
-  if(!dIn||!dOut||!dTime||taste===null){box.innerHTML='';return}
-  const d=diagnose({doseIn:dIn,yieldOut:dOut,timeSec:dTime,grind:dGrind||0,taste,cremaQ},formTarget().target);
+  if(!dIn||!dOut||!dTime||!tasteTouched){box.innerHTML='';return}
+  const d=diagnose({doseIn:dIn,yieldOut:dOut,timeSec:dTime,grind:dGrind||0,tasteVal,cremaQ},formTarget().target,formWindow());
   box.innerHTML=`<div class="diag">
     <h3><span class="pill ${d.cls}">${d.cls_l}</span> Quick check · this shot only</h3>
     <div class="fix">→ ${d.fix}</div>
@@ -572,6 +627,10 @@ function formTarget(){
   const bean=document.getElementById('f-bean').value.trim();
   const roast=document.getElementById('f-roast').value||undefined;
   return adaptiveTarget(bean?histForBean(bean):[], roast);
+}
+function formWindow(){
+  const roast=document.getElementById('f-roast').value||'unknown';
+  return shotWindow({roast});
 }
 function renderRatio(){
   const dIn=+document.getElementById('f-in').value;
@@ -590,10 +649,11 @@ function renderRatio(){
   if(dOut&&dTime){fv.textContent=fmtNum(dOut/dTime)+' g/s'}
   else fv.textContent='–';
   if(dTime){
-    const ok=dTime>=setup.tMin&&dTime<=setup.tMax;
+    const win=formWindow();
+    const ok=dTime>=win[0]&&dTime<=win[1];
     ww.innerHTML='<div class="lbl">Time window</div><div class="verdict-window" style="background:'+
       (ok?'rgba(95,208,137,.16);color:var(--balanced)':'rgba(232,207,87,.16);color:var(--sour)')+'">'+
-      setup.tMin+'–'+setup.tMax+' s '+(ok?'✔ '+dTime+'s':'⚠ '+dTime+'s')+'</div>';
+      win[0]+'–'+win[1]+' s '+(ok?'✔ '+dTime+'s':'⚠ '+dTime+'s')+'</div>';
   } else ww.innerHTML='';
 }
 
@@ -604,7 +664,7 @@ function saveShot(){
   const dOut=+document.getElementById('f-out').value;
   const dTime=+document.getElementById('f-time').value;
   if(!bean||!dIn||!dOut||!dTime){toast('Please fill in bean, dose, yield & time',true);return}
-  if(taste===null){toast('Please pick a taste',true);return}
+  if(!tasteTouched){toast('Please set the taste slider',true);return}
   shots.push({
     id:uid(), bean,
     roaster:document.getElementById('f-roaster').value.trim(),
@@ -612,7 +672,7 @@ function saveShot(){
     doseIn:dIn, yieldOut:dOut, timeSec:dTime,
     grind:+document.getElementById('f-grind').value||null,
     roast:document.getElementById('f-roast').value||null,
-    taste, cremaQ, rating,
+    tasteVal, taste:tasteToken(tasteVal), cremaQ, rating,
     notes:document.getElementById('f-notes').value.trim()
   });
   lastBean=bean;
@@ -621,9 +681,11 @@ function saveShot(){
 
 function clearForm(){
   ['f-roaster','f-notes','f-roast'].forEach(id=>document.getElementById(id).value='');
-  taste=null;rating=0;cremaQ=3;
+  tasteVal=0;tasteTouched=false;rating=0;cremaQ=3;
   document.getElementById('f-crema').value='3';
-  document.querySelectorAll('#tasteSeg button').forEach(b=>b.classList.remove('on'));
+  document.getElementById('f-taste').value=0;
+  const lab=document.getElementById('tasteLabel');lab.textContent='— slide to set —';lab.className='tlabel';
+  document.getElementById('beanHint').classList.add('hide');
   document.querySelectorAll('#starBox span').forEach(s=>s.classList.remove('on'));
   document.getElementById('f-date').value=today();
   document.getElementById('diagBox').innerHTML='';
@@ -640,7 +702,7 @@ function bestPerBean(){
   });
   return map;
 }
-function score(s){return (s.rating||0)*10 + (s.taste==='balanced'?5:0) - (s.taste==='sour'||s.taste==='bitter'?2:0)}
+function score(s){const tv=Math.abs(s.tasteVal||0);return (s.rating||0)*10 + (tv<0.5?5:0) - tv}
 
 function renderProfiles(){
   const wrap=document.getElementById('profileCards');
@@ -702,7 +764,7 @@ function renderHistory(){
       <td>${s.grind!=null?fmtGrind(s.grind):'–'}</td>
       <td>${s.doseIn}</td><td>${s.yieldOut}</td>
       <td>1:${fmtNum(s.yieldOut/s.doseIn)}</td><td>${s.timeSec}s</td>
-      <td><span class="dot" style="background:${col[s.taste]};color:${col[s.taste]}"></span>${s.taste}</td>
+      <td><span class="dot" style="background:${col[s.taste]};color:${col[s.taste]}"></span>${tasteLabel(s.tasteVal)}</td>
       <td>${'★'.repeat(s.rating)}</td>
       <td><span class="tdel" data-id="${s.id}" title="Delete">✕</span></td>
     </tr>`;
@@ -763,16 +825,70 @@ function refreshDropdowns(){
 }
 
 /* ---------- Setup ---------- */
+function renderRoastTable(){
+  const t=ESPRESSO_KB.ratioByRoast;
+  const rows=[['light','Light'],['medium','Medium'],['dark','Dark']].map(([k,lbl])=>{
+    const sp=t[k];return '<tr><td>'+lbl+'</td><td>1:'+sp.default+'</td><td>'+sp.time[0]+'–'+sp.time[1]+' s</td><td>'+sp.temp+'</td></tr>';
+  }).join('');
+  const el=document.getElementById('roastTable'); if(el) el.innerHTML='<tr><th>Roast</th><th>Start ratio</th><th>Shot time</th><th>Brew temp</th></tr>'+rows;
+}
 function renderSetup(){
   document.getElementById('s-machine').value=setup.machine;
   document.getElementById('s-grinder').value=setup.grinder;
   document.getElementById('s-ratio').value=setup.targetRatio;
   document.getElementById('s-tmin').value=setup.tMin;
   document.getElementById('s-tmax').value=setup.tMax;
+  renderRoastTable();
   document.getElementById('setupInfo').innerHTML=
     '<span class="chip">☕ <b>'+esc(setup.machine)+'</b></span>'+
     '<span class="chip">⚙ <b>'+esc(setup.grinder)+'</b></span>'+
-    '<span class="chip">Target <b>1:'+setup.targetRatio+'</b> · <b>'+setup.tMin+'–'+setup.tMax+'s</b></span>';
+    '<span class="chip">Ratio &amp; time <b>roast-based · adaptive</b></span>';
+}
+function startingRecipe(roast){
+  const sp=ESPRESSO_KB.ratioByRoast[roast]||ESPRESSO_KB.ratioByRoast.unknown;
+  return {roast, ratio:sp.default, time:sp.time, temp:sp.temp, dose:18, yield:Math.round(18*sp.default)};
+}
+function runLookup(){
+  const q=document.getElementById('lookupInput').value;
+  const box=document.getElementById('lookupResult');
+  if(!q.trim()){box.innerHTML='';return}
+  const lk=lookupBean(q);
+  if(!lk){box.innerHTML='<p class="hint" style="margin-top:14px">No match in the library — set the roast manually on a New Shot (Light / Medium / Dark) and the targets follow automatically.</p>';return}
+  const rc=startingRecipe(lk.roast);
+  box.innerHTML='<div class="lookup-card">'+
+    '<h3>'+esc(lk.name)+' <span class="pill ok">'+lk.roast+' roast'+(lk.matched?'':' · guessed')+'</span></h3>'+
+    '<div class="specs">'+
+      '<div><span>Start ratio</span><b>1:'+rc.ratio+'</b></div>'+
+      '<div><span>Dose</span><b>'+rc.dose+' g</b></div>'+
+      '<div><span>Yield</span><b>'+rc.yield+' g</b></div>'+
+      '<div><span>Shot time</span><b>'+rc.time[0]+'–'+rc.time[1]+' s</b></div>'+
+      '<div><span>Brew temp</span><b>'+rc.temp+'</b></div>'+
+      '<div><span>Grind</span><b>medium-fine, then dial</b></div>'+
+    '</div>'+
+    '<p class="hint">Typical roast level — confirm on the bag. Grind is grinder-specific, so start medium-fine; the coach dials it in from your first shots.</p>'+
+    '<button class="btn" id="lookupUse">Start a shot with these</button></div>';
+  document.getElementById('lookupUse').onclick=()=>{
+    switchTab('log');
+    document.getElementById('f-bean').value=lk.name;
+    document.getElementById('f-roast').value=lk.roast;
+    document.getElementById('f-in').value=rc.dose;
+    document.getElementById('f-out').value=rc.yield;
+    document.getElementById('f-date').value=today();
+    autoDetectRoast(); renderRatio(); renderDiag();
+    toast('Starting recipe loaded — pull it and log the result');
+  };
+}
+function autoDetectRoast(){
+  const bean=document.getElementById('f-bean').value.trim();
+  const roastSel=document.getElementById('f-roast');
+  const hint=document.getElementById('beanHint');
+  const lk=lookupBean(bean);
+  if(lk){
+    if(!roastSel.value) roastSel.value=lk.roast;
+    const sp=ESPRESSO_KB.ratioByRoast[lk.roast];
+    hint.innerHTML='Recognized <b>'+esc(lk.name)+'</b> · <b>'+lk.roast+'</b> roast'+(lk.matched?'':' (guess)')+' — start 1:'+sp.default+', '+sp.time[0]+'–'+sp.time[1]+' s';
+    hint.classList.remove('hide');
+  } else { hint.classList.add('hide'); }
 }
 function saveSetup(){
   setup.machine=document.getElementById('s-machine').value;
@@ -786,12 +902,27 @@ function saveSetup(){
 /* ---------- Optimization Coach ---------- */
 let lastBean='';
 function round05(x){return Math.round(x/0.05)*0.05}
+// roast-aware shot-time window (light runs longer, dark shorter); unknown → user fallback
+function shotWindow(s){
+  const r=(s&&s.roast)?s.roast:'unknown';
+  if(r==='unknown') return [setup.tMin||25, setup.tMax||32];
+  const sp=ESPRESSO_KB.ratioByRoast[r];
+  return (sp&&sp.time)?sp.time:[setup.tMin||25,setup.tMax||32];
+}
 function exScore(s){
-  let e=0;
-  if(s.taste==='sour')e-=2; else if(s.taste==='bitter')e+=2;
+  let e = (s.tasteVal!=null ? s.tasteVal : (s.taste==='sour'?-2:s.taste==='bitter'?2:0));
   if(s.cremaQ<=1)e-=0.6; else if(s.cremaQ>=4)e+=0.4;
-  if(s.timeSec<setup.tMin)e-=0.6; else if(s.timeSec>setup.tMax)e+=0.6;
+  const w=shotWindow(s);
+  if(s.timeSec<w[0])e-=0.6; else if(s.timeSec>w[1])e+=0.6;
   return e;
+}
+// first-try bean lookup: known coffees + descriptor heuristics → roast level
+function lookupBean(name){
+  const q=(name||'').toLowerCase().trim(); if(!q) return null;
+  for(const e of ESPRESSO_KB.beanLibrary){ if(e.keywords.some(k=>q.includes(k))) return {name:e.name, roast:e.roast, matched:true}; }
+  if(/\b(dark|scuro|forte|intenso|napoletano|italian roast|french roast)\b/.test(q)) return {name:name, roast:'dark', matched:false};
+  if(/\b(light|blonde|nordic|single origin|filter|breakfast|geisha|gesha|washed)\b/.test(q)) return {name:name, roast:'light', matched:false};
+  return null;
 }
 function exState(s){const e=exScore(s);return e<=-1?'under':e>=1?'over':'balanced'}
 
@@ -819,15 +950,37 @@ const ESPRESSO_KB = {
     dark:   'Dark roasts are soluble and extract fast — they lean bitter, so they usually want a coarser grind and a cooler brew.',
     unknown:''
   },
-  // research-based brew-ratio target by roast (then adapted per bean from results)
-  // Light = denser/less soluble → longer ratio raises extraction & tames acidity;
-  // Dark = porous/very soluble → shorter ratio avoids bitterness. (Complete Home Barista, Clive Coffee)
+  // research-based starting points by roast (ratio + time window + temp), then adapted per bean.
+  // Light = denser/less soluble → longer ratio & longer/ hotter shot raises extraction;
+  // Dark = porous/very soluble → shorter ratio, shorter & cooler shot avoids bitterness.
+  // The 25–32 s "rule" is only a medium-roast convention — it follows from grind, not a fixed law.
+  // (Complete Home Barista, Clive Coffee, 1Zpresso, Stark Insider)
   ratioByRoast: {
-    light:   {default:2.5, range:[2.2,3.0]},
-    medium:  {default:2.1, range:[1.9,2.4]},
-    dark:    {default:1.9, range:[1.7,2.1]},
-    unknown: {default:2.0, range:[1.8,2.4]}
+    light:   {default:2.5, range:[2.2,3.0], time:[28,38], temp:'94–96 °C'},
+    medium:  {default:2.1, range:[1.9,2.4], time:[25,32], temp:'92–94 °C'},
+    dark:    {default:1.9, range:[1.7,2.1], time:[22,30], temp:'90–92 °C'},
+    unknown: {default:2.0, range:[1.8,2.4], time:[25,32], temp:'~93 °C'}
   },
+  // first-try lookup: known coffees → typical roast level (confirm on the bag).
+  // matched by substring; falls back to descriptor heuristics in lookupBean().
+  beanLibrary: [
+    {keywords:['super crema'], name:'Lavazza Super Crema', roast:'medium'},
+    {keywords:['crema e gusto'], name:'Lavazza Crema e Gusto', roast:'dark'},
+    {keywords:['qualità rossa','qualita rossa','rossa'], name:'Lavazza Qualità Rossa', roast:'medium'},
+    {keywords:['qualità oro','qualita oro','lavazza oro'], name:'Lavazza Qualità Oro', roast:'medium'},
+    {keywords:['lavazza espresso','caffè espresso','caffe espresso','espresso italiano'], name:'Lavazza Espresso', roast:'medium'},
+    {keywords:['lavazza'], name:'Lavazza (blend)', roast:'medium'},
+    {keywords:['illy intenso'], name:'Illy Intenso', roast:'dark'},
+    {keywords:['illy classico','illy classic'], name:'Illy Classico', roast:'medium'},
+    {keywords:['illy'], name:'Illy', roast:'medium'},
+    {keywords:['segafredo intermezzo'], name:'Segafredo Intermezzo', roast:'dark'},
+    {keywords:['segafredo'], name:'Segafredo', roast:'dark'},
+    {keywords:['kimbo'], name:'Kimbo (Napoletano)', roast:'dark'},
+    {keywords:['starbucks'], name:'Starbucks Espresso Roast', roast:'dark'},
+    {keywords:['dallmayr'], name:'Dallmayr', roast:'medium'},
+    {keywords:['hausbrandt'], name:'Hausbrandt', roast:'dark'},
+    {keywords:['melitta'], name:'Melitta', roast:'medium'}
+  ],
   // diagnostic rules, evaluated against extracted signals
   rules: [
     {
@@ -930,12 +1083,13 @@ function buildCtx(hist){
   let roast='unknown'; for(let i=hist.length-1;i>=0;i--){if(hist[i].roast){roast=hist[i].roast;break}}
   const ti=adaptiveTarget(hist, roast);
   const target=ti.target;
+  const win=shotWindow({roast});
   const comp=hist.filter(s=>s.grind!=null && s.doseIn===L.doseIn && Math.abs(s.yieldOut/s.doseIn-target)<0.3);
   const sourG=comp.filter(s=>exState(s)==='under').map(s=>s.grind);
   const bitterG=comp.filter(s=>exState(s)==='over').map(s=>s.grind);
   const best=hist.filter(s=>exState(s)==='balanced'&&(s.rating||0)>=4)
     .slice().sort((a,b)=>(b.rating||0)-(a.rating||0))[0]||null;
-  return {target, targetInfo:ti, tMin:setup.tMin, tMax:setup.tMax,
+  return {target, targetInfo:ti, tMin:win[0], tMax:win[1],
     bounds:{lower:bitterG.length?Math.max(...bitterG):null, upper:sourG.length?Math.min(...sourG):null},
     best, roast};
 }
@@ -969,7 +1123,7 @@ function resolve(rule,sig,ctx){
         fix:'Add the grind setting to your next shot — then I can compute the exact next step.',
         reasons:[rule.rationale],progress:40};
     case 'hold-optimum':
-      return {state:'optimum',headline:'Optimum reached 🎯',param:null,
+      return {state:'optimum',headline:'Optimum reached',param:null,
         fix:'Keep this setting exactly — it is your recipe for this bean.',
         reasons:[rule.rationale,'Saved under Bean Profiles — just reproduce it.'],progress:100};
     case 'confirm':
@@ -1117,9 +1271,11 @@ function refreshAll(){refreshDropdowns();renderProfiles();renderHistory();render
 
 /* ---------- Wire up ---------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
-document.getElementById('tasteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-  taste=b.dataset.v;document.querySelectorAll('#tasteSeg button').forEach(x=>x.classList.toggle('on',x===b));renderDiag();
-});
+document.getElementById('f-taste').oninput=e=>{
+  tasteVal=+e.target.value;tasteTouched=true;
+  const lab=document.getElementById('tasteLabel');lab.textContent=tasteLabel(tasteVal);lab.className='tlabel set';
+  renderDiag();
+};
 document.getElementById('starBox').querySelectorAll('span').forEach(s=>s.onclick=()=>{
   rating=+s.dataset.s;document.querySelectorAll('#starBox span').forEach(x=>x.classList.toggle('on',+x.dataset.s<=rating));
 });
@@ -1130,6 +1286,8 @@ document.getElementById('saveBtn').onclick=saveShot;
 document.getElementById('clearBtn').onclick=clearForm;
 document.getElementById('saveSetup').onclick=saveSetup;
 document.getElementById('wipeBtn').onclick=()=>{if(confirm('Really delete ALL shots & setup?')){localStorage.clear();location.reload()}};
+document.getElementById('lookupBtn').onclick=runLookup;
+document.getElementById('lookupInput').addEventListener('keydown',e=>{if(e.key==='Enter')runLookup()});
 document.getElementById('coachBean').onchange=renderCoach;
 document.getElementById('histFilter').onchange=renderHistory;
 document.getElementById('chartFilter').onchange=renderChart;
@@ -1146,7 +1304,7 @@ document.getElementById('importBtn').onclick=()=>document.getElementById('import
 document.getElementById('importFile').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);
-    if(d.shots)shots=d.shots.map(s=>({...s,taste:migrateTaste(s.taste)}));if(d.setup)setup=d.setup;save();refreshAll();toast('Import successful');
+    if(d.shots)shots=d.shots.map(migrateShot);if(d.setup)setup=d.setup;save();refreshAll();toast('Import successful');
   }catch(err){toast('Import failed',true)}};r.readAsText(f);
 };
 
@@ -1175,14 +1333,14 @@ function renderBeanList(filter){
     ? opts.map(b=>'<div class="opt">'+esc(b)+'</div>').join('')
     : '<div class="none">No known bean – just type a new one.</div>';
   beanListEl.querySelectorAll('.opt').forEach(o=>o.onmousedown=e=>{
-    e.preventDefault();beanInput.value=o.textContent;closeBean();renderRatio();renderDiag();
+    e.preventDefault();beanInput.value=o.textContent;closeBean();autoDetectRoast();renderRatio();renderDiag();
   });
 }
 function openBean(filter){renderBeanList(filter);beanCombo.classList.add('open')}
 function closeBean(){beanCombo.classList.remove('open')}
 beanCaret.onclick=()=>beanCombo.classList.contains('open')?closeBean():openBean('');
 beanInput.onfocus=()=>openBean('');
-beanInput.oninput=()=>{openBean(beanInput.value);renderRatio();renderDiag()};
+beanInput.oninput=()=>{openBean(beanInput.value);autoDetectRoast();renderRatio();renderDiag()};
 document.addEventListener('click',e=>{if(!beanCombo.contains(e.target))closeBean()});
 
 /* ---------- Init ---------- */
