@@ -1000,7 +1000,7 @@ const ESPRESSO_KB = {
   // first-try lookup: known coffees → typical roast level (confirm on the bag).
   // matched by substring; falls back to descriptor heuristics in lookupBean().
   beanLibrary: [
-    {keywords:['plums'], name:'Plums Kaffee Espresso', roast:'medium'},
+    {keywords:['plums','plum'], name:'Plums Kaffee Espresso', roast:'medium'},
     {keywords:['super crema'], name:'Lavazza Super Crema', roast:'medium'},
     {keywords:['crema e gusto'], name:'Lavazza Crema e Gusto', roast:'dark'},
     {keywords:['qualità rossa','qualita rossa','rossa'], name:'Lavazza Qualità Rossa', roast:'medium'},
@@ -1328,6 +1328,7 @@ document.getElementById('clearBtn').onclick=clearForm;
 document.getElementById('saveSetup').onclick=saveSetup;
 document.getElementById('wipeBtn').onclick=()=>{if(confirm('Really delete ALL shots & setup?')){localStorage.clear();location.reload()}};
 document.getElementById('lookupBtn').onclick=runLookup;
+document.getElementById('lookupInput').addEventListener('input',runLookup);
 document.getElementById('lookupInput').addEventListener('keydown',e=>{if(e.key==='Enter')runLookup()});
 document.getElementById('coachBean').onchange=renderCoach;
 document.getElementById('histFilter').onchange=renderHistory;
