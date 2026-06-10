@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Espresso Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#08080a; --bg2:#0e0e11;
@@ -20,18 +23,46 @@
   html{scroll-behavior:smooth}
   body{
     margin:0;color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;
-    font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    font-family:'Poppins','Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     background:var(--bg);position:relative;overflow-x:hidden;
   }
   body::before{
-    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
     background:
       radial-gradient(900px 500px at 12% -8%,rgba(240,168,97,.16),transparent 60%),
       radial-gradient(700px 600px at 92% 8%,rgba(226,130,58,.10),transparent 55%),
       radial-gradient(600px 500px at 50% 110%,rgba(240,168,97,.06),transparent 60%);
   }
   ::selection{background:var(--accent);color:#1a1208}
-  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px;position:relative}
+
+  /* ---- animated coffee-pot background ---- */
+  .brew-bg{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-48%);
+    width:min(520px,68vw);z-index:-1;pointer-events:none;opacity:.5;
+    filter:drop-shadow(0 0 50px rgba(240,168,97,.18));
+  }
+  .brew-bg .pot{width:100%;height:auto;display:block}
+  .brew-bg .potlines *{stroke:url(#potGrad);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  .steam{position:absolute;left:50%;bottom:64%;transform:translateX(-50%);display:flex;gap:15px;align-items:flex-end}
+  .steam span{
+    display:block;width:11px;height:74px;border-radius:60% 60% 50% 50%;
+    background:linear-gradient(to top,rgba(240,168,97,0),rgba(246,189,132,.55) 45%,rgba(240,168,97,0));
+    filter:blur(4px);opacity:0;transform-origin:bottom center;
+    animation:steam 5.2s ease-in-out infinite;
+  }
+  .steam span:nth-child(1){animation-delay:0s}
+  .steam span:nth-child(2){animation-delay:1.3s;height:90px}
+  .steam span:nth-child(3){animation-delay:2.6s;height:80px}
+  .steam span:nth-child(4){animation-delay:3.7s;height:66px}
+  @keyframes steam{
+    0%{opacity:0;transform:translateY(12px) translateX(0) scaleY(.55) scaleX(1)}
+    20%{opacity:.75}
+    55%{opacity:.5;transform:translateY(-34px) translateX(7px) scaleY(1.1) scaleX(.92)}
+    100%{opacity:0;transform:translateY(-78px) translateX(-5px) scaleY(1.35) scaleX(.8)}
+  }
+  @media (prefers-reduced-motion:reduce){.steam span{animation:none;opacity:.3;transform:translateY(-20px)}}
+  @media (max-width:640px){.brew-bg{opacity:.32;width:78vw}}
 
   /* ---- Hero / header ---- */
   header{padding:42px 0 8px;text-align:center}
@@ -306,6 +337,32 @@
 </style>
 </head>
 <body>
+<div class="brew-bg" aria-hidden="true">
+  <div class="steam"><span></span><span></span><span></span><span></span></div>
+  <svg class="pot" viewBox="0 0 240 290" fill="none">
+    <defs>
+      <linearGradient id="potGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6bd84"/><stop offset="1" stop-color="#e2823a"/>
+      </linearGradient>
+    </defs>
+    <g class="potlines">
+      <!-- lower chamber -->
+      <path d="M78 238 L92 172 L148 172 L162 238 Z"/>
+      <!-- upper chamber -->
+      <path d="M92 172 L80 122 L160 122 L148 172 Z"/>
+      <!-- lid -->
+      <path d="M90 122 L98 105 L142 105 L150 122"/>
+      <!-- knob -->
+      <circle cx="120" cy="99" r="6"/>
+      <!-- spout -->
+      <path d="M160 128 L179 120 L161 135"/>
+      <!-- handle -->
+      <path d="M82 130 L46 152 L84 173"/>
+      <!-- base -->
+      <path d="M72 238 L168 238"/>
+    </g>
+  </svg>
+</div>
 <header class="wrap">
   <span class="badge"><span class="pulse"></span>Espresso Workflow · Daily Dial-In</span>
   <h1>Your <span class="grad">perfect shot</span>,<br>reproducible every morning.</h1>
@@ -594,7 +651,7 @@ function diagnose(s,target,win){
     fix='Grind coarser — raise the dial by ~0.25 ('+fmtGrind(s.grind)+' → '+fmtGrind(s.grind+0.25)+')';
     tips=['Keep dose and target yield constant.',
           'Coarser = faster flow → bitterness drops.',
-          'If still bitter, brewing 1–2 °C cooler also helps.'];
+          'If still bitter, check for over-dosing or an uneven, over-tamped puck.'];
   } else {
     cls='ok'; cls_l='Balanced';
     fix='In the green zone — keep the setting ✔';
@@ -828,9 +885,9 @@ function refreshDropdowns(){
 function renderRoastTable(){
   const t=ESPRESSO_KB.ratioByRoast;
   const rows=[['light','Light'],['medium','Medium'],['dark','Dark']].map(([k,lbl])=>{
-    const sp=t[k];return '<tr><td>'+lbl+'</td><td>1:'+sp.default+'</td><td>'+sp.time[0]+'–'+sp.time[1]+' s</td><td>'+sp.temp+'</td></tr>';
+    const sp=t[k];return '<tr><td>'+lbl+'</td><td>1:'+sp.default+'</td><td>'+sp.time[0]+'–'+sp.time[1]+' s</td></tr>';
   }).join('');
-  const el=document.getElementById('roastTable'); if(el) el.innerHTML='<tr><th>Roast</th><th>Start ratio</th><th>Shot time</th><th>Brew temp</th></tr>'+rows;
+  const el=document.getElementById('roastTable'); if(el) el.innerHTML='<tr><th>Roast</th><th>Start ratio</th><th>Shot time</th></tr>'+rows;
 }
 function renderSetup(){
   document.getElementById('s-machine').value=setup.machine;
@@ -846,7 +903,7 @@ function renderSetup(){
 }
 function startingRecipe(roast){
   const sp=ESPRESSO_KB.ratioByRoast[roast]||ESPRESSO_KB.ratioByRoast.unknown;
-  return {roast, ratio:sp.default, time:sp.time, temp:sp.temp, dose:18, yield:Math.round(18*sp.default)};
+  return {roast, ratio:sp.default, time:sp.time, dose:18, yield:Math.round(18*sp.default)};
 }
 function runLookup(){
   const q=document.getElementById('lookupInput').value;
@@ -862,7 +919,6 @@ function runLookup(){
       '<div><span>Dose</span><b>'+rc.dose+' g</b></div>'+
       '<div><span>Yield</span><b>'+rc.yield+' g</b></div>'+
       '<div><span>Shot time</span><b>'+rc.time[0]+'–'+rc.time[1]+' s</b></div>'+
-      '<div><span>Brew temp</span><b>'+rc.temp+'</b></div>'+
       '<div><span>Grind</span><b>medium-fine, then dial</b></div>'+
     '</div>'+
     '<p class="hint">Typical roast level — confirm on the bag. Grind is grinder-specific, so start medium-fine; the coach dials it in from your first shots.</p>'+
@@ -945,25 +1001,26 @@ const ESPRESSO_KB = {
   },
   // roast-level modifiers (advisory, surfaced when relevant)
   roast: {
-    light:  'Light roasts are dense and hard to extract — they lean sour, so they usually want a finer grind and a hotter brew.',
+    light:  'Light roasts are dense and hard to extract — they lean sour, so they usually want a finer grind and a slightly longer ratio.',
     medium: '',
-    dark:   'Dark roasts are soluble and extract fast — they lean bitter, so they usually want a coarser grind and a cooler brew.',
+    dark:   'Dark roasts are soluble and extract fast — they lean bitter, so they usually want a coarser grind and a slightly shorter ratio.',
     unknown:''
   },
-  // research-based starting points by roast (ratio + time window + temp), then adapted per bean.
-  // Light = denser/less soluble → longer ratio & longer/ hotter shot raises extraction;
-  // Dark = porous/very soluble → shorter ratio, shorter & cooler shot avoids bitterness.
+  // research-based starting points by roast (ratio + shot-time window), then adapted per bean.
+  // Light = denser/less soluble → longer ratio & longer shot raises extraction;
+  // Dark = porous/very soluble → shorter ratio & shorter shot avoids bitterness.
   // The 25–32 s "rule" is only a medium-roast convention — it follows from grind, not a fixed law.
   // (Complete Home Barista, Clive Coffee, 1Zpresso, Stark Insider)
   ratioByRoast: {
-    light:   {default:2.5, range:[2.2,3.0], time:[28,38], temp:'94–96 °C'},
-    medium:  {default:2.1, range:[1.9,2.4], time:[25,32], temp:'92–94 °C'},
-    dark:    {default:1.9, range:[1.7,2.1], time:[22,30], temp:'90–92 °C'},
-    unknown: {default:2.0, range:[1.8,2.4], time:[25,32], temp:'~93 °C'}
+    light:   {default:2.5, range:[2.2,3.0], time:[28,38]},
+    medium:  {default:2.1, range:[1.9,2.4], time:[25,32]},
+    dark:    {default:1.9, range:[1.7,2.1], time:[22,30]},
+    unknown: {default:2.0, range:[1.8,2.4], time:[25,32]}
   },
   // first-try lookup: known coffees → typical roast level (confirm on the bag).
   // matched by substring; falls back to descriptor heuristics in lookupBean().
   beanLibrary: [
+    {keywords:['plums'], name:'Plums Kaffee Espresso', roast:'medium'},
     {keywords:['super crema'], name:'Lavazza Super Crema', roast:'medium'},
     {keywords:['crema e gusto'], name:'Lavazza Crema e Gusto', roast:'dark'},
     {keywords:['qualità rossa','qualita rossa','rossa'], name:'Lavazza Qualità Rossa', roast:'medium'},
