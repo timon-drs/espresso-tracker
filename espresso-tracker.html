@@ -261,6 +261,8 @@
   .scale-mark.next{background:var(--accent);width:3px;height:28px;box-shadow:0 0 12px var(--glow)}
   .scale-lab{position:absolute;font-size:.7rem;font-weight:600;white-space:nowrap;transform:translateX(-50%)}
   .scale-ends{display:flex;justify-content:space-between;font-size:.7rem;color:var(--faint);margin:0 10px}
+  .coach-meta{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:7px;font-size:.8rem;color:var(--muted)}
+  .coach-meta .mk{display:inline-block;min-width:96px;color:var(--faint);text-transform:uppercase;letter-spacing:.6px;font-size:.64rem;font-weight:600}
 
   .toast{
     position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);
@@ -312,6 +314,15 @@
         <div class="field">
           <label>Roaster / brand</label>
           <input id="f-roaster" placeholder="optional">
+        </div>
+        <div class="field">
+          <label>Roast level</label>
+          <select id="f-roast">
+            <option value="">—</option>
+            <option value="light">Light</option>
+            <option value="medium">Medium</option>
+            <option value="dark">Dark</option>
+          </select>
         </div>
         <div class="field">
           <label>Date</label>
@@ -592,6 +603,7 @@ function saveShot(){
     date:document.getElementById('f-date').value||today(),
     doseIn:dIn, yieldOut:dOut, timeSec:dTime,
     grind:+document.getElementById('f-grind').value||null,
+    roast:document.getElementById('f-roast').value||null,
     taste, cremaQ, rating,
     notes:document.getElementById('f-notes').value.trim()
   });
@@ -600,7 +612,7 @@ function saveShot(){
 }
 
 function clearForm(){
-  ['f-roaster','f-notes'].forEach(id=>document.getElementById(id).value='');
+  ['f-roaster','f-notes','f-roast'].forEach(id=>document.getElementById(id).value='');
   taste=null;rating=0;cremaQ=3;
   document.getElementById('f-crema').value='3';
   document.querySelectorAll('#tasteSeg button').forEach(b=>b.classList.remove('on'));
@@ -640,6 +652,7 @@ function renderProfiles(){
         <div><span>Yield</span><b>${s.yieldOut} g</b></div>
         <div><span>Ratio</span><b>1:${fmtNum(r)}</b></div>
         <div><span>Time</span><b>${s.timeSec} s</b></div>
+        <div><span>Roast</span><b>${s.roast?s.roast[0].toUpperCase()+s.roast.slice(1):'–'}</b></div>
       </div>
       <button class="btn useit" data-bean="${esc(k)}">Use this setting</button>
     </div>`;
@@ -651,6 +664,7 @@ function useProfile(bean){
   switchTab('log');
   document.getElementById('f-bean').value=s.bean;
   document.getElementById('f-roaster').value=s.roaster||'';
+  document.getElementById('f-roast').value=s.roast||'';
   document.getElementById('f-in').value=s.doseIn;
   document.getElementById('f-out').value=s.yieldOut;
   document.getElementById('f-time').value=s.timeSec;
@@ -773,89 +787,210 @@ function exScore(s){
 }
 function exState(s){const e=exScore(s);return e<=-1?'under':e>=1?'over':'balanced'}
 
+/* ===========================================================
+   ESPRESSO KNOWLEDGE BASE  (data — edit this to teach the coach)
+   Each rule: when() predicate over signals → diagnosis + ranked
+   corrections + rationale + cited source + confidence. The engine
+   below is generic; adding knowledge means adding a rule object.
+   =========================================================== */
+const ESPRESSO_KB = {
+  version: '1.0',
+  // flow-rate thresholds (g/s) used by defect detection
+  flow: { chokeBelow: 0.6, gusherAbove: 2.6, ideal: [1.0, 2.2] },
+  // causal model — what a lever change does (shown as "Expected")
+  effects: {
+    grindFiner:   ['time ↑', 'extraction ↑', 'body ↑', 'acidity ↓'],
+    grindCoarser: ['time ↓', 'extraction ↓', 'acidity ↑', 'bitterness ↓'],
+    yieldLonger:  ['extraction ↑', 'strength ↓'],
+    yieldShorter: ['extraction ↓', 'strength ↑']
+  },
+  // roast-level modifiers (advisory, surfaced when relevant)
+  roast: {
+    light:  'Light roasts are dense and hard to extract — they lean sour, so they usually want a finer grind and a hotter brew.',
+    medium: '',
+    dark:   'Dark roasts are soluble and extract fast — they lean bitter, so they usually want a coarser grind and a cooler brew.',
+    unknown:''
+  },
+  // diagnostic rules, evaluated against extracted signals
+  rules: [
+    {
+      id:'data.no-grind', label:'Missing grind data', act:'need-grind',
+      priority:100, confidence:1,
+      when:(s)=> s.grind==null && s.exState!=='balanced',
+      rationale:'The grind is the dominant lever for extraction; without recording it the next step can only be guessed.',
+      source:'Hoffmann, “How to Make the Best Espresso” (2020)'
+    },
+    {
+      id:'state.dialed-in', label:'Dialed in', act:'hold-optimum',
+      priority:95, confidence:.95,
+      when:(s)=> s.exState==='balanced' && s.rating>=4,
+      rationale:'Balanced flavour with a high rating is a locked-in recipe; further change only adds variance.',
+      source:'SCA Brewing Best Practices'
+    },
+    {
+      id:'flow.choke', label:'Choked shot', act:'choke',
+      priority:92, confidence:.9,
+      when:(s)=> s.grind!=null && s.flow < ESPRESSO_KB.flow.chokeBelow && s.timeVsWindow==='above',
+      rationale:'Very low flow with an over-long shot means the puck is throttling the pump — the grind is far too fine (or the basket is clogged). Open the grind clearly rather than nudging.',
+      source:'Rao, “The Professional Barista’s Handbook” (2008)'
+    },
+    {
+      id:'defect.channeling', label:'Suspected channeling', act:'prep',
+      priority:90, confidence:.85,
+      when:(s,c)=> s.notes.includes('channel') ||
+        (s.timeVsWindow==='below' && s.taste==='sour' && s.grind!=null &&
+         c.best && c.best.grind!=null && s.grind <= c.best.grind + 1e-9),
+      rationale:'A fast, sour shot at a grind already as fine as a known-good one points to water tunnelling through the puck, not to the grind. Fix distribution and tamp before grinding finer.',
+      source:'Barista Hustle, “Espresso Distribution & Channelling”'
+    },
+    {
+      id:'ratio.off-target', label:'Ratio off target', act:'ratio',
+      priority:80, confidence:.9,
+      when:(s)=> Math.abs(s.ratioErr) >= 0.2,
+      rationale:'Brew ratio sets strength and overall extraction; lock it to target before fine-tuning the grind, otherwise the two levers confound each other.',
+      source:'Hoffmann (2020); Rao (2008)'
+    },
+    {
+      id:'extraction.under', label:'Under-extraction', act:'grind',
+      priority:60, confidence:.9,
+      when:(s)=> s.exState==='under',
+      rationale:'Sour, thin, fast shots have too few solubles dissolved. A finer grind raises bed resistance and contact, lifting extraction and taming acidity.',
+      source:'Rao (2008); SCA Coffee Standards'
+    },
+    {
+      id:'extraction.over', label:'Over-extraction', act:'grind',
+      priority:60, confidence:.9,
+      when:(s)=> s.exState==='over',
+      rationale:'Bitter, harsh, slow shots have pulled too much. A coarser grind speeds flow and backs off extraction.',
+      source:'Rao (2008); SCA Coffee Standards'
+    },
+    {
+      id:'state.confirm', label:'Balanced — confirm it', act:'confirm',
+      priority:50, confidence:.8,
+      when:(s)=> s.exState==='balanced' && s.rating<4,
+      rationale:'Flavour is balanced but not yet rated great; reproduce the exact setting to confirm consistency before declaring a recipe.',
+      source:'SCA Brewing Best Practices'
+    }
+  ]
+};
+
+/* ---------- Inference engine (generic — consumes the KB) ---------- */
+function buildCtx(hist){
+  const L=hist[hist.length-1], target=setup.targetRatio;
+  const comp=hist.filter(s=>s.grind!=null && s.doseIn===L.doseIn && Math.abs(s.yieldOut/s.doseIn-target)<0.3);
+  const sourG=comp.filter(s=>exState(s)==='under').map(s=>s.grind);
+  const bitterG=comp.filter(s=>exState(s)==='over').map(s=>s.grind);
+  const best=hist.filter(s=>exState(s)==='balanced'&&(s.rating||0)>=4)
+    .slice().sort((a,b)=>(b.rating||0)-(a.rating||0))[0]||null;
+  let roast='unknown'; for(let i=hist.length-1;i>=0;i--){if(hist[i].roast){roast=hist[i].roast;break}}
+  return {target, tMin:setup.tMin, tMax:setup.tMax,
+    bounds:{lower:bitterG.length?Math.max(...bitterG):null, upper:sourG.length?Math.min(...sourG):null},
+    best, roast};
+}
+function extractSignals(L,ctx){
+  const ratio=L.yieldOut/L.doseIn, flow=L.yieldOut/L.timeSec;
+  return {
+    L, taste:L.taste, cremaQ:L.cremaQ, rating:L.rating||0, grind:L.grind,
+    time:L.timeSec, dose:L.doseIn, yield:L.yieldOut, ratio, ratioErr:ratio-ctx.target, flow,
+    timeVsWindow: L.timeSec<ctx.tMin?'below':L.timeSec>ctx.tMax?'above':'in',
+    exScore:exScore(L), exState:exState(L), notes:(L.notes||'').toLowerCase(),
+    bounds:ctx.bounds, best:ctx.best, roast:ctx.roast
+  };
+}
+function computeGrindMove(sig,ctx,force,size){
+  const g=sig.grind, lower=ctx.bounds.lower, upper=ctx.bounds.upper;
+  let next=null, why='';
+  if(force){const step=size==='large'?0.3:0.15;next=round05(g+(force==='coarser'?step:-step));why=force;}
+  else if(lower!=null&&upper!=null&&lower<upper){next=round05((lower+upper)/2);why='bracket';}
+  else if(upper!=null&&lower==null){const st=Math.abs(sig.exScore)>=2?0.2:0.1;next=round05(Math.min(g,upper)-st);why='finer';}
+  else if(lower!=null&&upper==null){const st=Math.abs(sig.exScore)>=2?0.2:0.1;next=round05(Math.max(g,lower)+st);why='coarser';}
+  else if(sig.exState==='under'){next=round05(g-0.1);why='finer';}
+  else if(sig.exState==='over'){next=round05(g+0.1);why='coarser';}
+  if(next!=null) next=Math.max(0,round05(next));
+  return {next, why, bounds:{lower,upper,current:g,next}};
+}
+function resolve(rule,sig,ctx){
+  const L=sig.L, target=ctx.target, roastNote=ESPRESSO_KB.roast[sig.roast]||'';
+  switch(rule.act){
+    case 'need-grind':
+      return {state:sig.exState,headline:'Record the grind setting',param:null,
+        fix:'Add the grind setting to your next shot — then I can compute the exact next step.',
+        reasons:[rule.rationale],progress:40};
+    case 'hold-optimum':
+      return {state:'optimum',headline:'Optimum reached 🎯',param:null,
+        fix:'Keep this setting exactly — it is your recipe for this bean.',
+        reasons:[rule.rationale,'Saved under Bean Profiles — just reproduce it.'],progress:100};
+    case 'confirm':
+      return {state:'balanced',headline:'Almost there — confirm it',param:null,
+        fix:'Tastes balanced. Reproduce the setting and rate again; a 4–5★ shot makes it officially your recipe.',
+        reasons:[rule.rationale],progress:85,bounds:{lower:ctx.bounds.lower,upper:ctx.bounds.upper,current:L.grind,next:null}};
+    case 'ratio':{
+      const ny=Math.round(L.doseIn*target), longer=sig.ratioErr<0;
+      return {state:sig.exState,headline:'Lock the ratio first',param:'Yield',from:L.yieldOut+' g',to:ny+' g',
+        held:['Dose '+L.doseIn+' g','Grind '+(L.grind!=null?fmtGrind(L.grind):'–')],
+        fix:'Pull the yield to '+ny+' g (target 1:'+target+'), grind unchanged.',
+        reasons:[rule.rationale,'Currently 1:'+fmtNum(sig.ratio)+', target 1:'+target+'.'],
+        progress:50, move:longer?'yieldLonger':'yieldShorter'};
+    }
+    case 'prep':
+      return {state:'channeling',headline:'Likely channeling — fix the puck, not the grind',param:null,
+        fix:'Keep the grind the same. Improve prep: WDT / stir to break clumps, distribute level, tamp flat and consistent.',
+        reasons:[rule.rationale,'If the next shot is still fast & sour with clean prep, then grind finer.'],progress:50,
+        bounds:{lower:ctx.bounds.lower,upper:ctx.bounds.upper,current:L.grind,next:null}};
+    case 'choke':{
+      const m=computeGrindMove(sig,ctx,'coarser','large');
+      return {state:'over',headline:'Choked shot — open the grind',param:'Grind',from:fmtGrind(L.grind),to:fmtGrind(m.next),
+        held:['Dose '+L.doseIn+' g','Yield '+L.yieldOut+' g'],
+        fix:'Grind '+fmtGrind(L.grind)+' → '+fmtGrind(m.next)+' (clearly coarser). Also check the basket isn’t clogged.',
+        reasons:[rule.rationale],progress:25,bounds:m.bounds,move:'grindCoarser'};
+    }
+    case 'grind':{
+      const m=computeGrindMove(sig,ctx,null,null);
+      if(m.next==null||m.next===L.grind)
+        return {state:sig.exState,headline:'Inside the optimum corridor',param:null,
+          fix:'The ideal grind is essentially '+(L.grind!=null?fmtGrind(L.grind):'your current setting')+'. Reproduce it and keep puck prep tidy.',
+          reasons:['Your shots already bracket the optimum tightly.','Steps below the grinder’s resolution barely move the needle.'],
+          progress:88,bounds:m.bounds};
+      const dir=m.next<L.grind?'finer':'coarser';
+      const reasons=[];
+      if(m.why==='bracket')reasons.push('You have bracketed the optimum (between '+fmtGrind(ctx.bounds.lower)+' and '+fmtGrind(ctx.bounds.upper)+') — halving the gap avoids overshoot.');
+      reasons.push(rule.rationale);
+      reasons.push('Shot time follows the grind — it will move '+(dir==='finer'?'up':'down')+' automatically.');
+      if(roastNote && ((sig.roast==='light'&&dir==='finer')||(sig.roast==='dark'&&dir==='coarser'))) reasons.push(roastNote);
+      reasons.push('Change only the grind, keep everything else the same.');
+      if(ctx.best&&ctx.best.grind!=null)reasons.push('Best shot so far: grind '+fmtGrind(ctx.best.grind)+' · '+ctx.best.doseIn+'→'+ctx.best.yieldOut+' g · '+ctx.best.timeSec+' s ('+'★'.repeat(ctx.best.rating)+').');
+      const prog=Math.abs(sig.exScore)>=3?35:Math.abs(sig.exScore)>=2?52:66;
+      return {state:sig.exState,headline:sig.exState==='under'?'Under-extraction — a touch finer':'Over-extraction — a touch coarser',
+        param:'Grind',from:fmtGrind(L.grind),to:fmtGrind(m.next),
+        held:['Dose '+L.doseIn+' g','Yield '+L.yieldOut+' g (1:'+target+')'],
+        fix:'Grind '+fmtGrind(L.grind)+' → '+fmtGrind(m.next)+' ('+dir+'), everything else the same.',
+        reasons,progress:prog,bounds:m.bounds,move:dir==='finer'?'grindFiner':'grindCoarser'};
+    }
+  }
+  return {state:sig.exState,headline:'Keep going',param:null,fix:'Log another shot to refine the recommendation.',reasons:[],progress:50};
+}
 function coachFor(bean){
   const idx=new Map(shots.map((s,i)=>[s.id,i]));
   const hist=shots.filter(s=>s.bean===bean)
     .sort((a,b)=>a.date===b.date?idx.get(a.id)-idx.get(b.id):(a.date<b.date?-1:1));
   if(!hist.length) return null;
   const L=hist[hist.length-1];
-  const target=setup.targetRatio;
-  const eL=exScore(L), stL=exState(L), rL=L.yieldOut/L.doseIn;
-  const best=hist.filter(s=>exState(s)==='balanced'&&(s.rating||0)>=4)
-    .slice().sort((a,b)=>(b.rating||0)-(a.rating||0))[0]||null;
-  const mk=o=>Object.assign({bean,count:hist.length,latest:L,best,stL,ratio:rL},o);
-
-  // 0. need grind to give a precise step
-  if(L.grind==null && stL!=='balanced')
-    return mk({state:stL,headline:'Record the grind setting',
-      fix:'Add the grind setting to your next shot – then I can compute the exact next step.',
-      reasons:['The grind is the most important lever; without it I can\'t quantify the direction.'],progress:40});
-
-  // 1. optimum already reached
-  if(stL==='balanced' && (L.rating||0)>=4)
-    return mk({state:'optimum',headline:'Optimum reached 🎯',
-      fix:'Keep this setting exactly – it is your recipe for this bean.',
-      reasons:['Balanced taste, time in the target window and a top rating.',
-               'The values are saved under Bean Profiles – just reproduce them.'],progress:100});
-
-  // 2. lock the ratio first if it is off target
-  if(Math.abs(rL-target)>=0.2){
-    const ny=Math.round(L.doseIn*target);
-    return mk({state:stL,headline:'Lock the ratio first',param:'Yield',
-      from:L.yieldOut+' g',to:ny+' g',
-      held:['Dose '+L.doseIn+' g','Grind '+(L.grind!=null?fmtGrind(L.grind):'–')],
-      fix:'Pull the yield to '+ny+' g (target 1:'+target+'), grind unchanged.',
-      reasons:['Currently 1:'+fmtNum(rL)+', target 1:'+target+'.',
-               'The ratio sets the strength – lock it before fine-tuning the grind.'],progress:50});
-  }
-
-  // 3. grind search via bracketing (bounds from comparable shots)
-  const comp=hist.filter(s=>s.grind!=null && s.doseIn===L.doseIn && Math.abs(s.yieldOut/s.doseIn-target)<0.3);
-  const sourG=comp.filter(s=>exState(s)==='under').map(s=>s.grind);
-  const bitterG=comp.filter(s=>exState(s)==='over').map(s=>s.grind);
-  const upper=sourG.length?Math.min(...sourG):null;   // optimum is finer than this
-  const lower=bitterG.length?Math.max(...bitterG):null; // optimum is coarser than this
-  const held=['Dose '+L.doseIn+' g','Yield '+L.yieldOut+' g (1:'+target+')'];
-
-  let ng=null, why='';
-  if(L.grind!=null){
-    if(lower!=null&&upper!=null&&lower<upper){ng=round05((lower+upper)/2);why='bracket'}
-    else if(upper!=null&&lower==null){const st=Math.abs(eL)>=2?0.2:0.1;ng=round05(Math.min(L.grind,upper)-st);why='finer'}
-    else if(lower!=null&&upper==null){const st=Math.abs(eL)>=2?0.2:0.1;ng=round05(Math.max(L.grind,lower)+st);why='coarser'}
-    else if(stL==='under'){ng=round05(L.grind-0.1);why='finer'}
-    else if(stL==='over'){ng=round05(L.grind+0.1);why='coarser'}
-  }
-
-  // balanced taste but not yet a confirmed top shot
-  if(stL==='balanced' && (ng==null||ng===L.grind))
-    return mk({state:'balanced',headline:'Almost there – confirm it now',
-      fix:'Tastes balanced. Reproduce the setting and rate again; a 4–5★ shot makes it officially your recipe.',
-      reasons:['Balanced and within the time window – from here it is all about consistency (tamping, distribution).'],progress:85,
-      bounds:{lower,upper,current:L.grind,next:null}});
-
-  if(ng!=null) ng=Math.max(0,round05(ng));
-  if(ng==null||ng===L.grind)
-    return mk({state:stL,headline:'Inside the optimum corridor',
-      fix:'The ideal grind is very close to '+(L.grind!=null?fmtGrind(L.grind):'your current setting')+'. Reproduce it and focus on clean puck prep.',
-      reasons:['Your shots already bracket the optimum tightly.',
-               'Steps smaller than the grinder\'s resolution barely change anything – focus on puck prep.'],progress:88,
-      bounds:{lower,upper,current:L.grind,next:null}});
-
-  const dir=ng<L.grind?'finer':'coarser';
-  const head=stL==='under'?'Under-extraction – a touch finer'
-            :stL==='over'?'Over-extraction – a touch coarser'
-            :('Fine-tune: a bit '+dir);
-  const reasons=[];
-  if(why==='bracket')reasons.push('You have bracketed the optimum (between '+fmtGrind(lower)+' and '+fmtGrind(upper)+') – I halve the gap so you do not overshoot.');
-  else if(stL==='under')reasons.push('Sour/pale → water runs too fast. Finer = more resistance and extraction.');
-  else if(stL==='over')reasons.push('Bitter/too slow → finer than needed. Coarser = faster flow.');
-  reasons.push('Shot time follows the grind – it will automatically move '+(dir==='finer'?'up':'down')+'.');
-  reasons.push('Change only the grind, keep everything else the same – so the effect stays clear.');
-  if(best && best.grind!=null)reasons.push('Best shot so far: grind '+fmtGrind(best.grind)+' · '+best.doseIn+'→'+best.yieldOut+' g · '+best.timeSec+' s ('+'★'.repeat(best.rating)+').');
-  const prog=Math.abs(eL)>=3?35:Math.abs(eL)>=2?52:66;
-  return mk({state:stL,headline:head,param:'Grind',from:fmtGrind(L.grind),to:fmtGrind(ng),held,
-    fix:'Grind '+fmtGrind(L.grind)+' → '+fmtGrind(ng)+' ('+dir+'), everything else the same.',
-    reasons,progress:prog,bounds:{lower,upper,current:L.grind,next:ng}});
+  const ctx=buildCtx(hist);
+  const sig=extractSignals(L,ctx);
+  const fired=ESPRESSO_KB.rules
+    .filter(r=>{try{return r.when(sig,ctx)}catch(e){return false}})
+    .sort((a,b)=>(b.priority*b.confidence)-(a.priority*a.confidence));
+  const top=fired[0];
+  if(!top) return {bean,count:hist.length,state:sig.exState,headline:'Keep going',param:null,
+    fix:'Log another shot to refine the recommendation.',reasons:[],progress:50};
+  const rec=resolve(top,sig,ctx);
+  return Object.assign(rec,{
+    bean, count:hist.length,
+    diagnosis:top.label, source:top.source,
+    effects: rec.move ? ESPRESSO_KB.effects[rec.move] : null,
+    alternates: fired.slice(1,3).map(r=>r.label),
+    trace: fired.map(r=>r.id)
+  });
 }
 
 function coachScale(b){
@@ -903,7 +1038,13 @@ function renderCoach(){
     coachScale(c.bounds)+
     '<div class="coach-progress"><div class="cp-track"><div class="cp-fill" style="width:'+c.progress+'%"></div></div>'+
       '<div class="cp-label"><span>Path to optimum</span><span>'+c.progress+'%</span></div></div>'+
-    '<ul class="coach-why">'+c.reasons.map(r=>'<li>'+r+'</li>').join('')+'</ul>';
+    '<ul class="coach-why">'+c.reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'+
+    '<div class="coach-meta">'+
+      (c.diagnosis?'<div><span class="mk">Diagnosis</span> '+esc(c.diagnosis)+'</div>':'')+
+      (c.effects&&c.effects.length?'<div><span class="mk">Expected</span> '+esc(c.effects.join(' · '))+'</div>':'')+
+      (c.source?'<div><span class="mk">Based on</span> '+esc(c.source)+'</div>':'')+
+      (c.alternates&&c.alternates.length?'<div><span class="mk">Also weighed</span> '+esc(c.alternates.join(' · '))+'</div>':'')+
+    '</div>';
 }
 
 /* ---------- Util ---------- */
