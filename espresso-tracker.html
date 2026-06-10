@@ -13,9 +13,9 @@
     --card:rgba(255,255,255,.028); --card2:rgba(255,255,255,.045);
     --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
     --text:#f6f5f3; --muted:#8d8983; --faint:#5f5b55;
-    --accent:#f0a861; --accent2:#e2823a;
-    --accent-grad:linear-gradient(135deg,#f6bd84 0%,#e2823a 100%);
-    --glow:rgba(240,168,97,.5);
+    --accent:#ffb300; --accent2:#ff8f00;
+    --accent-grad:linear-gradient(135deg,#ffc233 0%,#ff8f00 100%);
+    --glow:rgba(255,179,0,.5);
     --sour:#e8cf57; --balanced:#5fd089; --bitter:#e8654a;
     --r:22px; --rs:14px;
   }
@@ -29,9 +29,9 @@
   body::before{
     content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
     background:
-      radial-gradient(900px 500px at 12% -8%,rgba(240,168,97,.16),transparent 60%),
-      radial-gradient(700px 600px at 92% 8%,rgba(226,130,58,.10),transparent 55%),
-      radial-gradient(600px 500px at 50% 110%,rgba(240,168,97,.06),transparent 60%);
+      radial-gradient(900px 500px at 12% -8%,rgba(255,179,0,.16),transparent 60%),
+      radial-gradient(700px 600px at 92% 8%,rgba(255,143,0,.10),transparent 55%),
+      radial-gradient(600px 500px at 50% 110%,rgba(255,179,0,.06),transparent 60%);
   }
   ::selection{background:var(--accent);color:#1a1208}
   .wrap{max-width:1140px;margin:0 auto;padding:0 22px;position:relative}
@@ -40,14 +40,14 @@
   .brew-bg{
     position:fixed;top:50%;left:50%;transform:translate(-50%,-48%);
     width:min(520px,68vw);z-index:-1;pointer-events:none;opacity:.5;
-    filter:drop-shadow(0 0 50px rgba(240,168,97,.18));
+    filter:drop-shadow(0 0 50px rgba(255,179,0,.18));
   }
   .brew-bg .pot{width:100%;height:auto;display:block}
   .brew-bg .potlines *{stroke:url(#potGrad);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
   .steam{position:absolute;left:50%;bottom:64%;transform:translateX(-50%);display:flex;gap:15px;align-items:flex-end}
   .steam span{
     display:block;width:11px;height:74px;border-radius:60% 60% 50% 50%;
-    background:linear-gradient(to top,rgba(240,168,97,0),rgba(246,189,132,.55) 45%,rgba(240,168,97,0));
+    background:linear-gradient(to top,rgba(255,179,0,0),rgba(255,194,51,.55) 45%,rgba(255,179,0,0));
     filter:blur(4px);opacity:0;transform-origin:bottom center;
     animation:steam 5.2s ease-in-out infinite;
   }
@@ -122,7 +122,7 @@
     padding:12px 13px;border-radius:var(--rs);font-size:.95rem;font-family:inherit;transition:.18s;
   }
   input::placeholder,textarea::placeholder{color:var(--faint)}
-  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(240,168,97,.13)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,179,0,.13)}
   select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238d8983' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
   textarea{resize:vertical;min-height:66px}
 
@@ -220,7 +220,7 @@
 
   /* ---- Ratio box ---- */
   .ratio-box{
-    background:linear-gradient(135deg,rgba(240,168,97,.10),rgba(226,130,58,.04));
+    background:linear-gradient(135deg,rgba(255,179,0,.10),rgba(255,143,0,.04));
     border:1px solid var(--line);border-radius:var(--r);
     padding:20px 22px;display:flex;gap:34px;align-items:center;flex-wrap:wrap;margin-top:6px;
   }
@@ -231,7 +231,7 @@
 
   /* ---- Diagnosis ---- */
   .diag{
-    border:1px solid var(--line);background:linear-gradient(135deg,rgba(240,168,97,.07),transparent);
+    border:1px solid var(--line);background:linear-gradient(135deg,rgba(255,179,0,.07),transparent);
     border-left:3px solid var(--accent);border-radius:var(--rs);padding:18px 20px;margin-top:22px;
   }
   .diag h3{margin:0 0 6px;font-size:.95rem;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -289,7 +289,7 @@
   .coach-state{display:flex;align-items:center;gap:12px;margin:6px 0 20px;flex-wrap:wrap}
   .coach-state .cnt{font-size:.82rem;color:var(--muted)}
   .coach-rec{
-    background:linear-gradient(135deg,rgba(240,168,97,.13),rgba(226,130,58,.03));
+    background:linear-gradient(135deg,rgba(255,179,0,.13),rgba(255,143,0,.03));
     border:1px solid var(--line2);border-radius:var(--r);padding:24px;margin-bottom:22px;
   }
   .coach-rec.hold{background:linear-gradient(135deg,rgba(95,208,137,.12),transparent);border-color:rgba(95,208,137,.35)}
@@ -298,7 +298,7 @@
   .cc-param{font-size:.76rem;font-weight:600;color:var(--text);background:var(--bg2);border:1px solid var(--line);padding:7px 13px;border-radius:100px}
   .cc-from{font-size:1.4rem;font-weight:600;color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.28)}
   .cc-arrow{font-size:1.4rem;color:var(--accent)}
-  .cc-to{font-size:2.1rem;font-weight:740;letter-spacing:-.02em;line-height:1;
+  .cc-to{font-size:2.1rem;font-weight:740;letter-spacing:-.02em;line-height:1.18;padding-bottom:3px;
     background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
   .coach-fix{font-size:1.04rem;font-weight:540;color:var(--text);line-height:1.5}
   .coach-held{margin-top:16px;font-size:.78rem;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -342,7 +342,7 @@
   <svg class="pot" viewBox="0 0 240 290" fill="none">
     <defs>
       <linearGradient id="potGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#f6bd84"/><stop offset="1" stop-color="#e2823a"/>
+        <stop offset="0" stop-color="#ffc233"/><stop offset="1" stop-color="#ff8f00"/>
       </linearGradient>
     </defs>
     <g class="potlines">
@@ -537,7 +537,7 @@
         </select>
       </div>
       <canvas id="trendChart" width="1000" height="320"></canvas>
-      <div class="legend"><span><i style="background:#f0a861"></i>Value</span><span>Dot colour = taste · yellow sour · green balanced · red bitter</span></div>
+      <div class="legend"><span><i style="background:#ffb300"></i>Value</span><span>Dot colour = taste · yellow sour · green balanced · red bitter</span></div>
     </div>
   </section>
 
@@ -857,12 +857,12 @@ function renderChart(){
     ctx.strokeStyle='rgba(255,255,255,.05)';ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-10,yy);ctx.stroke();
     ctx.fillStyle='#8d8983';ctx.fillText(fmtNum(v),6,yy+3);
   }
-  const grad=ctx.createLinearGradient(0,0,W,0);grad.addColorStop(0,'#f6bd84');grad.addColorStop(1,'#e2823a');
+  const grad=ctx.createLinearGradient(0,0,W,0);grad.addColorStop(0,'#ffc233');grad.addColorStop(1,'#ff8f00');
   ctx.strokeStyle=grad;ctx.lineWidth=2.5;ctx.beginPath();
   data.forEach((d,i)=>{const x=X(i),y=Y(d.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
   const col={sour:'#e8cf57',balanced:'#5fd089',bitter:'#e8654a'};
   data.forEach((d,i)=>{const x=X(i),y=Y(d.y);
-    ctx.fillStyle=col[d.taste]||'#f0a861';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+    ctx.fillStyle=col[d.taste]||'#ffb300';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
     ctx.strokeStyle='#08080a';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#8d8983';ctx.font='10px sans-serif';ctx.textAlign='center';
     ctx.fillText(fmtDate(d.x),x,H-pad+15);ctx.textAlign='left';
@@ -1073,8 +1073,12 @@ const ESPRESSO_KB = {
     {
       id:'ratio.off-target', label:'Ratio off target', act:'ratio',
       priority:80, confidence:.9,
-      when:(s)=> Math.abs(s.ratioErr) >= 0.2,
-      rationale:'Brew ratio sets strength and overall extraction; lock it to target before fine-tuning the grind, otherwise the two levers confound each other.',
+      // only adjust the ratio in a direction that doesn't fight the taste:
+      // never shorten a sour (under) shot, never lengthen a bitter (over) shot.
+      when:(s)=> Math.abs(s.ratioErr) >= 0.2
+                 && !(s.ratioErr>0 && s.exState==='under')
+                 && !(s.ratioErr<0 && s.exState==='over'),
+      rationale:'Brew ratio sets strength and overall extraction; lock it to target before fine-tuning the grind — but only when that move also helps the current taste, never against it.',
       source:'Hoffmann (2020); Rao (2008)'
     },
     {
