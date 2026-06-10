@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,7 +50,7 @@
     background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;
     -webkit-text-fill-color:transparent;
   }
-  header .sub{color:var(--muted);font-size:1.02rem;max-width:520px;margin:0 auto 4px}
+  header .sub{color:var(--muted);font-size:1.02rem;max-width:540px;margin:0 auto 4px}
   .setup{
     margin:22px auto 0;font-size:.82rem;color:var(--muted);
     display:inline-flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;
@@ -139,8 +139,8 @@
     padding:12px 6px;border-radius:var(--rs);cursor:pointer;font-size:.86rem;font-weight:500;transition:.16s;
   }
   .seg button:hover{border-color:var(--line2);color:var(--text)}
-  .seg button.on[data-v="sauer"]{background:var(--sour);color:#1a1208;border-color:var(--sour);box-shadow:0 6px 18px -8px var(--sour)}
-  .seg button.on[data-v="ausgewogen"]{background:var(--balanced);color:#08210f;border-color:var(--balanced);box-shadow:0 6px 18px -8px var(--balanced)}
+  .seg button.on[data-v="sour"]{background:var(--sour);color:#1a1208;border-color:var(--sour);box-shadow:0 6px 18px -8px var(--sour)}
+  .seg button.on[data-v="balanced"]{background:var(--balanced);color:#08210f;border-color:var(--balanced);box-shadow:0 6px 18px -8px var(--balanced)}
   .seg button.on[data-v="bitter"]{background:var(--bitter);color:#fff;border-color:var(--bitter);box-shadow:0 6px 18px -8px var(--bitter)}
 
   .stars{display:flex;gap:5px;font-size:1.65rem;cursor:pointer;user-select:none;padding-top:2px}
@@ -202,7 +202,7 @@
     background:var(--card2);border:1px solid var(--line);border-radius:var(--r);padding:22px;position:relative;
     transition:.25s cubic-bezier(.4,0,.2,1);overflow:hidden;
   }
-  .pcard::before{content:"";position:absolute;inset:0;border-radius:var(--r);padding:1px;
+  .pcard::before{content:"";position:absolute;inset:0;border-radius:var(--r);padding:1px;pointer-events:none;
     background:linear-gradient(135deg,var(--accent),transparent 40%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:.25s}
   .pcard:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 24px 50px -24px rgba(0,0,0,.7)}
   .pcard:hover::before{opacity:.6}
@@ -214,7 +214,7 @@
   .pcard .specs b{color:var(--text);font-weight:640;font-size:1.02rem}
   .pcard .specs span{color:var(--faint);font-size:.68rem;text-transform:uppercase;letter-spacing:.6px}
   .pcard .star{position:absolute;top:18px;right:20px;color:var(--accent);font-size:.95rem;letter-spacing:1px;text-shadow:0 0 12px var(--glow)}
-  .pcard .useit{margin-top:18px;width:100%}
+  .pcard .useit{margin-top:18px;width:100%;position:relative;z-index:1}
   .hint{font-size:.86rem;color:var(--muted);margin:0}
 
   .filterbar{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
@@ -224,7 +224,7 @@
   .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
   canvas{max-width:100%;border-radius:var(--rs)}
 
-  /* ---- Optimierungs-Coach ---- */
+  /* ---- Optimization Coach ---- */
   .coach-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:8px}
   .coach-state{display:flex;align-items:center;gap:12px;margin:6px 0 20px;flex-wrap:wrap}
   .coach-state .cnt{font-size:.82rem;color:var(--muted)}
@@ -277,17 +277,17 @@
 <body>
 <header class="wrap">
   <span class="badge"><span class="pulse"></span>Espresso Workflow · Daily Dial-In</span>
-  <h1>Dein <span class="grad">perfekter Shot</span>,<br>jeden Morgen reproduzierbar.</h1>
-  <p class="sub">Tracke Parameter, erkenne Über- &amp; Unterextraktion und finde pro Bohne die ideale Einstellung.</p>
+  <h1>Your <span class="grad">perfect shot</span>,<br>reproducible every morning.</h1>
+  <p class="sub">Track your parameters, spot over- &amp; under-extraction, and find the ideal setting for every bean.</p>
   <div class="setup" id="setupInfo"></div>
 </header>
 
 <div class="tabwrap wrap">
   <div class="tabs">
-    <button class="tab active" data-tab="log">Neuer Shot</button>
+    <button class="tab active" data-tab="log">New Shot</button>
     <button class="tab" data-tab="coach">🎯 Coach</button>
-    <button class="tab" data-tab="profiles">Sortenprofile</button>
-    <button class="tab" data-tab="history">Verlauf</button>
+    <button class="tab" data-tab="profiles">Bean Profiles</button>
+    <button class="tab" data-tab="history">History</button>
     <button class="tab" data-tab="settings">Setup</button>
   </div>
 </div>
@@ -296,62 +296,62 @@
   <!-- ============ LOG TAB ============ -->
   <section id="tab-log">
     <div class="panel">
-      <h2>Shot protokollieren</h2>
-      <p class="lead">Trage Einwaage, Auslauf, Zeit und Geschmack ein — die Diagnose erscheint live.</p>
+      <h2>Log a shot</h2>
+      <p class="lead">Enter dose, yield, time and taste — the diagnosis appears live.</p>
       <div class="grid">
         <div class="field">
-          <label>Kaffeesorte</label>
+          <label>Coffee / bean</label>
           <div class="combo" id="beanCombo">
-            <input id="f-bean" autocomplete="off" placeholder="Tippen oder ▾ wählen">
-            <button type="button" class="combo-caret" id="beanCaret" tabindex="-1" aria-label="Sorten anzeigen">
+            <input id="f-bean" autocomplete="off" placeholder="Type or pick ▾">
+            <button type="button" class="combo-caret" id="beanCaret" tabindex="-1" aria-label="Show beans">
               <svg viewBox="0 0 12 8" width="12" height="8" fill="none"><path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <div class="combo-list" id="beanList"></div>
           </div>
         </div>
         <div class="field">
-          <label>Röster / Marke</label>
+          <label>Roaster / brand</label>
           <input id="f-roaster" placeholder="optional">
         </div>
         <div class="field">
-          <label>Datum</label>
+          <label>Date</label>
           <input id="f-date" type="date">
         </div>
       </div>
 
       <div class="grid" style="margin-top:16px">
-        <div class="field"><label>Einwaage (g)</label><input id="f-in" type="number" step="0.1" placeholder="17"></div>
-        <div class="field"><label>Auslauf in Tasse (g)</label><input id="f-out" type="number" step="0.1" placeholder="34"></div>
-        <div class="field"><label>Bezugszeit (s)</label><input id="f-time" type="number" step="1" placeholder="28"></div>
-        <div class="field"><label>Mahlgrad (Rad)</label><input id="f-grind" type="number" step="0.05" placeholder="5.75"></div>
+        <div class="field"><label>Dose in (g)</label><input id="f-in" type="number" step="0.1" placeholder="17"></div>
+        <div class="field"><label>Yield in cup (g)</label><input id="f-out" type="number" step="0.1" placeholder="34"></div>
+        <div class="field"><label>Shot time (s)</label><input id="f-time" type="number" step="1" placeholder="28"></div>
+        <div class="field"><label>Grind setting (dial)</label><input id="f-grind" type="number" step="0.05" placeholder="5.75"></div>
       </div>
 
       <div class="ratio-box" id="ratioBox">
         <div><div class="lbl">Brew Ratio</div><div class="big" id="ratioVal">–</div></div>
-        <div><div class="lbl">Flussrate</div><div class="big" id="flowVal">–</div></div>
+        <div><div class="lbl">Flow Rate</div><div class="big" id="flowVal">–</div></div>
         <div id="windowWrap"></div>
       </div>
 
       <div class="grid" style="margin-top:18px">
         <div class="field">
-          <label>Geschmack</label>
+          <label>Taste</label>
           <div class="seg" id="tasteSeg">
-            <button type="button" data-v="sauer">Sauer</button>
-            <button type="button" data-v="ausgewogen">Ausgewogen</button>
+            <button type="button" data-v="sour">Sour</button>
+            <button type="button" data-v="balanced">Balanced</button>
             <button type="button" data-v="bitter">Bitter</button>
           </div>
         </div>
         <div class="field">
-          <label>Crema-Qualität</label>
+          <label>Crema quality</label>
           <select id="f-crema">
-            <option value="3">Gut – dicht &amp; haselnussbraun</option>
-            <option value="2">Mittel</option>
-            <option value="1">Blass &amp; grobporig</option>
-            <option value="4">Sehr dick &amp; tiger-fleckig</option>
+            <option value="3">Good – dense &amp; hazelnut-brown</option>
+            <option value="2">Medium</option>
+            <option value="1">Pale &amp; coarse-bubbled</option>
+            <option value="4">Very thick &amp; tiger-spotted</option>
           </select>
         </div>
         <div class="field">
-          <label>Gesamtbewertung</label>
+          <label>Overall rating</label>
           <div class="stars" id="starBox">
             <span data-s="1">★</span><span data-s="2">★</span><span data-s="3">★</span><span data-s="4">★</span><span data-s="5">★</span>
           </div>
@@ -359,15 +359,15 @@
       </div>
 
       <div class="field" style="margin-top:16px">
-        <label>Notizen</label>
-        <textarea id="f-notes" placeholder="z.B. fruchtig, channeling beobachtet, ..."></textarea>
+        <label>Notes</label>
+        <textarea id="f-notes" placeholder="e.g. fruity, channeling observed, ..."></textarea>
       </div>
 
       <div id="diagBox"></div>
 
       <div class="row" style="margin-top:22px">
-        <button class="btn" id="saveBtn">Shot speichern</button>
-        <button class="btn ghost" id="clearBtn">Felder leeren</button>
+        <button class="btn" id="saveBtn">Save shot</button>
+        <button class="btn ghost" id="clearBtn">Clear fields</button>
       </div>
     </div>
   </section>
@@ -377,11 +377,11 @@
     <div class="panel">
       <div class="coach-head">
         <div>
-          <h2>Optimierungs-Coach</h2>
-          <p class="lead" style="margin:0">Analysiert deine Historie und nennt den nächsten kleinen Schritt zum Optimum.</p>
+          <h2>Optimization Coach</h2>
+          <p class="lead" style="margin:0">Analyzes your history and names the next small step toward the optimum.</p>
         </div>
         <div class="filterbar" style="margin:0">
-          <label>Bohne</label>
+          <label>Bean</label>
           <select id="coachBean"></select>
         </div>
       </div>
@@ -392,8 +392,8 @@
   <!-- ============ PROFILES TAB ============ -->
   <section id="tab-profiles" class="hide">
     <div class="panel">
-      <h2>Sortenprofile</h2>
-      <p class="hint">Pro Kaffeesorte wird automatisch der bestbewertete Shot als Rezept angezeigt. Beim Sortenwechsel weißt du sofort, wie du Mühle und Maschine einstellst. „Diese Einstellung nutzen“ übernimmt die Werte in einen neuen Shot.</p>
+      <h2>Bean Profiles</h2>
+      <p class="hint">For each bean the best-rated shot is shown as your recipe. When you switch beans you instantly know how to set grinder and machine. “Use this setting” loads the values into a new shot.</p>
       <div class="pcards" id="profileCards"></div>
     </div>
   </section>
@@ -401,10 +401,10 @@
   <!-- ============ HISTORY TAB ============ -->
   <section id="tab-history" class="hide">
     <div class="panel">
-      <h2>Verlauf</h2>
+      <h2>History</h2>
       <div class="filterbar" style="margin-top:22px">
-        <label>Sorte</label>
-        <select id="histFilter"><option value="">Alle Sorten</option></select>
+        <label>Bean</label>
+        <select id="histFilter"><option value="">All beans</option></select>
         <button class="btn ghost" id="exportBtn" style="margin-left:auto">↓ Export</button>
         <button class="btn ghost" id="importBtn">↑ Import</button>
         <input type="file" id="importFile" accept="application/json" class="hide">
@@ -412,14 +412,14 @@
       <div style="overflow-x:auto">
         <table id="histTable">
           <thead><tr>
-            <th data-sort="date">Datum</th>
-            <th data-sort="bean">Sorte</th>
-            <th data-sort="grind">Mahlg.</th>
-            <th data-sort="doseIn">Ein</th>
-            <th data-sort="yieldOut">Aus</th>
+            <th data-sort="date">Date</th>
+            <th data-sort="bean">Bean</th>
+            <th data-sort="grind">Grind</th>
+            <th data-sort="doseIn">In</th>
+            <th data-sort="yieldOut">Out</th>
             <th data-sort="ratio">Ratio</th>
-            <th data-sort="timeSec">Zeit</th>
-            <th data-sort="taste">Geschmack</th>
+            <th data-sort="timeSec">Time</th>
+            <th data-sort="taste">Taste</th>
             <th data-sort="rating">★</th>
             <th></th>
           </tr></thead>
@@ -428,43 +428,43 @@
       </div>
     </div>
     <div class="panel">
-      <h2>Trend pro Sorte</h2>
+      <h2>Trend per bean</h2>
       <div class="filterbar" style="margin-top:22px">
-        <label>Sorte</label>
+        <label>Bean</label>
         <select id="chartFilter"></select>
-        <label>Metrik</label>
+        <label>Metric</label>
         <select id="chartMetric">
-          <option value="grind">Mahlgrad</option>
-          <option value="timeSec">Bezugszeit</option>
-          <option value="ratio">Brew Ratio</option>
-          <option value="rating">Bewertung</option>
+          <option value="grind">Grind setting</option>
+          <option value="timeSec">Shot time</option>
+          <option value="ratio">Brew ratio</option>
+          <option value="rating">Rating</option>
         </select>
       </div>
       <canvas id="trendChart" width="1000" height="320"></canvas>
-      <div class="legend"><span><i style="background:#f0a861"></i>Wert</span><span>Punktfarbe = Geschmack · gelb sauer · grün ausgewogen · rot bitter</span></div>
+      <div class="legend"><span><i style="background:#f0a861"></i>Value</span><span>Dot colour = taste · yellow sour · green balanced · red bitter</span></div>
     </div>
   </section>
 
   <!-- ============ SETTINGS TAB ============ -->
   <section id="tab-settings" class="hide">
     <div class="panel">
-      <h2>Mein Setup</h2>
+      <h2>My Setup</h2>
       <div class="grid" style="margin-top:22px">
-        <div class="field"><label>Espressomaschine</label><input id="s-machine"></div>
-        <div class="field"><label>Mühle</label><input id="s-grinder"></div>
-        <div class="field"><label>Ziel-Ratio (1:x)</label><input id="s-ratio" type="number" step="0.1"></div>
-        <div class="field"><label>Ziel-Zeit von (s)</label><input id="s-tmin" type="number"></div>
-        <div class="field"><label>Ziel-Zeit bis (s)</label><input id="s-tmax" type="number"></div>
+        <div class="field"><label>Espresso machine</label><input id="s-machine"></div>
+        <div class="field"><label>Grinder</label><input id="s-grinder"></div>
+        <div class="field"><label>Target ratio (1:x)</label><input id="s-ratio" type="number" step="0.1"></div>
+        <div class="field"><label>Target time from (s)</label><input id="s-tmin" type="number"></div>
+        <div class="field"><label>Target time to (s)</label><input id="s-tmax" type="number"></div>
       </div>
-      <p class="hint" style="margin-top:14px">Die Zielwerte bestimmen das „Idealfenster“ und die Diagnose-Logik. Standard für Gaggia-Style Espresso: Ratio 1:2, 25–32 s.</p>
+      <p class="hint" style="margin-top:14px">These targets define the “ideal window” and the diagnosis logic. Default for Gaggia-style espresso: ratio 1:2, 25–32 s.</p>
       <div class="row" style="margin-top:18px">
-        <button class="btn" id="saveSetup">Setup speichern</button>
-        <button class="btn ghost" id="wipeBtn">Alle Daten löschen</button>
+        <button class="btn" id="saveSetup">Save setup</button>
+        <button class="btn ghost" id="wipeBtn">Delete all data</button>
       </div>
     </div>
   </section>
 
-  <footer>Lokal gespeichert · keine Cloud · deine Daten bleiben im Browser ☕</footer>
+  <footer>Stored locally · no cloud · your data stays in your browser ☕</footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -480,59 +480,63 @@ const defaultSetup={
   tMax:32
 };
 
-let setup = load(LS_SETUP) || {...defaultSetup};
-let shots = load(LS_SHOTS) || seedShots();
-let taste = null, rating = 0, cremaQ = 3;
-let sortKey='date', sortDir=-1;
-
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function save(){localStorage.setItem(LS_SHOTS,JSON.stringify(shots));localStorage.setItem(LS_SETUP,JSON.stringify(setup))}
 function uid(){return 's'+Math.random().toString(36).slice(2,9)}
+
+// migrate older German taste tokens to English
+function migrateTaste(t){return t==='sauer'?'sour':t==='ausgewogen'?'balanced':t}
+
+let setup = load(LS_SETUP) || {...defaultSetup};
+let shots = (load(LS_SHOTS) || seedShots()).map(s=>({...s,taste:migrateTaste(s.taste)}));
+let taste = null, rating = 0, cremaQ = 3;
+let sortKey='date', sortDir=-1;
 
 function seedShots(){
   return [{
     id:uid(), date:'2026-06-09', bean:'Lavazza Espresso', roaster:'Lavazza',
     doseIn:17, yieldOut:34, timeSec:28, grind:5.75,
-    taste:'sauer', cremaQ:1, rating:3,
-    notes:'Crema etwas blass & grobporig, leicht säuerlich. Erster getrackter Shot.'
+    taste:'sour', cremaQ:1, rating:3,
+    notes:'Crema a bit pale & coarse, slightly sour. First tracked shot.'
   }];
 }
 
-/* ---------- Diagnosis engine ---------- */
+/* ---------- Quick single-shot diagnosis ---------- */
 function diagnose(s){
   const ratio = s.yieldOut/s.doseIn;
   const flow = s.yieldOut/s.timeSec;
   let score=0;
   const signals=[];
-  if(s.taste==='sauer'){score-=2;signals.push('Säuerlicher Geschmack → Unterextraktion')}
-  if(s.taste==='bitter'){score+=2;signals.push('Bitterer Geschmack → Überextraktion')}
-  if(s.cremaQ<=1){score-=1;signals.push('Blasse, grobporige Crema → zu schneller Durchlauf')}
-  if(s.cremaQ>=4){score+=0.5;signals.push('Sehr dunkle/fleckige Crema → evtl. zu fein')}
-  if(s.timeSec < setup.tMin){score-=1;signals.push('Bezugszeit unter Zielfenster ('+setup.tMin+'s) → zu grob')}
-  if(s.timeSec > setup.tMax){score+=1;signals.push('Bezugszeit über Zielfenster ('+setup.tMax+'s) → zu fein')}
+  if(s.taste==='sour'){score-=2;signals.push('Sour taste → under-extraction')}
+  if(s.taste==='bitter'){score+=2;signals.push('Bitter taste → over-extraction')}
+  if(s.cremaQ<=1){score-=1;signals.push('Pale, coarse crema → flow too fast')}
+  if(s.cremaQ>=4){score+=0.5;signals.push('Very dark/spotted crema → possibly too fine')}
+  if(s.timeSec < setup.tMin){score-=1;signals.push('Shot time below target window ('+setup.tMin+'s) → too coarse')}
+  if(s.timeSec > setup.tMax){score+=1;signals.push('Shot time above target window ('+setup.tMax+'s) → too fine')}
 
   let cls, cls_l, fix, tips=[];
   if(score<=-1){
-    cls='under'; cls_l='Unterextraktion';
-    fix='Feiner mahlen — am Rad um ca. 0,25 verringern ('+fmtGrind(s.grind)+' → '+fmtGrind(s.grind-0.25)+')';
-    tips=['Einwaage ('+s.doseIn+' g) und Ziel-Auslauf ('+s.doseIn*setup.targetRatio+' g) konstant lassen.',
-          'Feiner = mehr Widerstand → Zeit steigt, Säure weicht, Crema wird feinporiger.',
-          'Nur den Mahlgrad ändern, damit du die Wirkung sauber zuordnen kannst.'];
+    cls='under'; cls_l='Under-extraction';
+    fix='Grind finer — lower the dial by ~0.25 ('+fmtGrind(s.grind)+' → '+fmtGrind(s.grind-0.25)+')';
+    tips=['Keep dose ('+s.doseIn+' g) and target yield ('+s.doseIn*setup.targetRatio+' g) constant.',
+          'Finer = more resistance → time rises, sourness fades, crema gets finer.',
+          'Change only the grind so you can attribute the effect cleanly.'];
   } else if(score>=1){
-    cls='over'; cls_l='Überextraktion';
-    fix='Gröber mahlen — am Rad um ca. 0,25 erhöhen ('+fmtGrind(s.grind)+' → '+fmtGrind(s.grind+0.25)+')';
-    tips=['Einwaage und Ziel-Auslauf konstant lassen.',
-          'Gröber = schnellerer Durchlauf → Bitterkeit nimmt ab.',
-          'Falls weiterhin bitter: 1–2 °C kühler brühen.'];
+    cls='over'; cls_l='Over-extraction';
+    fix='Grind coarser — raise the dial by ~0.25 ('+fmtGrind(s.grind)+' → '+fmtGrind(s.grind+0.25)+')';
+    tips=['Keep dose and target yield constant.',
+          'Coarser = faster flow → bitterness drops.',
+          'If still bitter, brewing 1–2 °C cooler also helps.'];
   } else {
-    cls='ok'; cls_l='Ausgewogen';
-    fix='Im grünen Bereich — Einstellung beibehalten ✔';
-    tips=['Diese Einstellung als Sortenprofil sichern (hohe Sternebewertung vergeben).',
-          'Für Feintuning ggf. ±1 °C oder Ratio leicht variieren.'];
+    cls='ok'; cls_l='Balanced';
+    fix='In the green zone — keep the setting ✔';
+    tips=['Save this as a bean profile (give it a high star rating).',
+          'For fine-tuning, vary temperature ±1 °C or the ratio slightly.'];
   }
   return {ratio,flow,cls,cls_l,fix,tips,signals};
 }
-function fmtGrind(g){return (Math.round(g*100)/100).toString().replace('.',',')}
+function fmtGrind(g){return (Math.round(g*100)/100).toString()}
+function fmtNum(x){return (Math.round(x*100)/100).toString()}
 
 function renderDiag(){
   const box=document.getElementById('diagBox');
@@ -543,7 +547,7 @@ function renderDiag(){
   if(!dIn||!dOut||!dTime||taste===null){box.innerHTML='';return}
   const d=diagnose({doseIn:dIn,yieldOut:dOut,timeSec:dTime,grind:dGrind||0,taste,cremaQ});
   box.innerHTML=`<div class="diag">
-    <h3><span class="pill ${d.cls}">${d.cls_l}</span> Schnell-Check · nur dieser Shot</h3>
+    <h3><span class="pill ${d.cls}">${d.cls_l}</span> Quick check · this shot only</h3>
     <div class="fix">→ ${d.fix}</div>
     ${d.signals.length?'<div style="font-size:.8rem;color:var(--muted);margin-top:6px">'+d.signals.join(' · ')+'</div>':''}
     <ul>${d.tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
@@ -559,16 +563,16 @@ function renderRatio(){
   const ww=document.getElementById('windowWrap');
   if(dIn&&dOut){
     const r=dOut/dIn;
-    rv.textContent='1:'+(Math.round(r*100)/100).toString().replace('.',',');
+    rv.textContent='1:'+fmtNum(r);
     const tgt=setup.targetRatio;
     let col=Math.abs(r-tgt)<=0.15?'var(--balanced)':(r<tgt?'var(--sour)':'var(--bitter)');
     rv.style.color=col;
   } else {rv.textContent='–';rv.style.color='var(--accent)'}
-  if(dOut&&dTime){fv.textContent=(Math.round(dOut/dTime*10)/10).toString().replace('.',',')+' g/s'}
+  if(dOut&&dTime){fv.textContent=fmtNum(dOut/dTime)+' g/s'}
   else fv.textContent='–';
   if(dTime){
     const ok=dTime>=setup.tMin&&dTime<=setup.tMax;
-    ww.innerHTML='<div class="lbl">Zeit-Fenster</div><div class="verdict-window" style="background:'+
+    ww.innerHTML='<div class="lbl">Time window</div><div class="verdict-window" style="background:'+
       (ok?'rgba(95,208,137,.16);color:var(--balanced)':'rgba(232,207,87,.16);color:var(--sour)')+'">'+
       setup.tMin+'–'+setup.tMax+' s '+(ok?'✔ '+dTime+'s':'⚠ '+dTime+'s')+'</div>';
   } else ww.innerHTML='';
@@ -580,8 +584,8 @@ function saveShot(){
   const dIn=+document.getElementById('f-in').value;
   const dOut=+document.getElementById('f-out').value;
   const dTime=+document.getElementById('f-time').value;
-  if(!bean||!dIn||!dOut||!dTime){toast('Bitte Sorte, Ein-, Auslauf & Zeit ausfüllen',true);return}
-  if(taste===null){toast('Bitte Geschmack wählen',true);return}
+  if(!bean||!dIn||!dOut||!dTime){toast('Please fill in bean, dose, yield & time',true);return}
+  if(taste===null){toast('Please pick a taste',true);return}
   shots.push({
     id:uid(), bean,
     roaster:document.getElementById('f-roaster').value.trim(),
@@ -592,7 +596,7 @@ function saveShot(){
     notes:document.getElementById('f-notes').value.trim()
   });
   lastBean=bean;
-  save(); toast('Gespeichert – dein nächster Schritt ☕'); clearForm(); refreshAll(); switchTab('coach');
+  save(); toast('Saved – here is your next step ☕'); clearForm(); refreshAll(); switchTab('coach');
 }
 
 function clearForm(){
@@ -616,28 +620,28 @@ function bestPerBean(){
   });
   return map;
 }
-function score(s){return (s.rating||0)*10 + (s.taste==='ausgewogen'?5:0) - (s.taste==='sauer'||s.taste==='bitter'?2:0)}
+function score(s){return (s.rating||0)*10 + (s.taste==='balanced'?5:0) - (s.taste==='sour'||s.taste==='bitter'?2:0)}
 
 function renderProfiles(){
   const wrap=document.getElementById('profileCards');
   const best=bestPerBean();
   const keys=Object.keys(best);
-  if(!keys.length){wrap.innerHTML='<p class="empty">Noch keine Shots erfasst.</p>';return}
+  if(!keys.length){wrap.innerHTML='<p class="empty">No shots logged yet.</p>';return}
   wrap.innerHTML=keys.map(k=>{
     const s=best[k];const r=s.yieldOut/s.doseIn;
     const cnt=shots.filter(x=>x.bean===k).length;
     return `<div class="pcard">
       <div class="star">${'★'.repeat(s.rating)}</div>
       <h3>${esc(k)}</h3>
-      <div class="roaster">${esc(s.roaster||'')}${s.roaster?' · ':''}${cnt} Shot${cnt>1?'s':''} erfasst</div>
+      <div class="roaster">${esc(s.roaster||'')}${s.roaster?' · ':''}${cnt} shot${cnt>1?'s':''} logged</div>
       <div class="specs">
-        <div><span>Mahlgrad</span><b>${s.grind!=null?fmtGrind(s.grind):'–'}</b></div>
-        <div><span>Einwaage</span><b>${s.doseIn} g</b></div>
-        <div><span>Auslauf</span><b>${s.yieldOut} g</b></div>
-        <div><span>Ratio</span><b>1:${(Math.round(r*100)/100).toString().replace('.',',')}</b></div>
-        <div><span>Zeit</span><b>${s.timeSec} s</b></div>
+        <div><span>Grind</span><b>${s.grind!=null?fmtGrind(s.grind):'–'}</b></div>
+        <div><span>Dose</span><b>${s.doseIn} g</b></div>
+        <div><span>Yield</span><b>${s.yieldOut} g</b></div>
+        <div><span>Ratio</span><b>1:${fmtNum(r)}</b></div>
+        <div><span>Time</span><b>${s.timeSec} s</b></div>
       </div>
-      <button class="btn useit" data-bean="${esc(k)}">Diese Einstellung nutzen</button>
+      <button class="btn useit" data-bean="${esc(k)}">Use this setting</button>
     </div>`;
   }).join('');
   wrap.querySelectorAll('.useit').forEach(b=>b.onclick=()=>useProfile(b.dataset.bean));
@@ -653,7 +657,7 @@ function useProfile(bean){
   document.getElementById('f-grind').value=s.grind??'';
   document.getElementById('f-date').value=today();
   renderRatio();
-  toast('Profil „'+bean+'“ geladen – jetzt nur Ergebnis eintragen');
+  toast('Profile “'+bean+'” loaded – just enter the result');
 }
 
 /* ---------- History ---------- */
@@ -667,26 +671,26 @@ function renderHistory(){
     return (va>vb?1:va<vb?-1:0)*sortDir;
   });
   const body=document.getElementById('histBody');
-  if(!rows.length){body.innerHTML='<tr><td colspan="10" class="empty">Keine Shots.</td></tr>';return}
-  const col={sauer:'var(--sour)',ausgewogen:'var(--balanced)',bitter:'var(--bitter)'};
+  if(!rows.length){body.innerHTML='<tr><td colspan="10" class="empty">No shots.</td></tr>';return}
+  const col={sour:'var(--sour)',balanced:'var(--balanced)',bitter:'var(--bitter)'};
   body.innerHTML=rows.map(s=>{
-    const r=(Math.round(s.yieldOut/s.doseIn*100)/100).toString().replace('.',',');
     return `<tr>
       <td>${fmtDate(s.date)}</td>
       <td>${esc(s.bean)}</td>
       <td>${s.grind!=null?fmtGrind(s.grind):'–'}</td>
       <td>${s.doseIn}</td><td>${s.yieldOut}</td>
-      <td>1:${r}</td><td>${s.timeSec}s</td>
+      <td>1:${fmtNum(s.yieldOut/s.doseIn)}</td><td>${s.timeSec}s</td>
       <td><span class="dot" style="background:${col[s.taste]};color:${col[s.taste]}"></span>${s.taste}</td>
       <td>${'★'.repeat(s.rating)}</td>
-      <td><span class="tdel" data-id="${s.id}" title="Löschen">✕</span></td>
+      <td><span class="tdel" data-id="${s.id}" title="Delete">✕</span></td>
     </tr>`;
   }).join('');
   body.querySelectorAll('.tdel').forEach(d=>d.onclick=()=>{
-    if(confirm('Shot löschen?')){shots=shots.filter(x=>x.id!==d.dataset.id);save();refreshAll()}
+    if(confirm('Delete shot?')){shots=shots.filter(x=>x.id!==d.dataset.id);save();refreshAll()}
   });
 }
-function fmtDate(d){if(!d)return'';const p=d.split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0].slice(2):d}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(d){if(!d)return'';const p=d.split('-');return p.length===3?(+p[2])+' '+MON[+p[1]-1]+" '"+p[0].slice(2):d}
 
 /* ---------- Trend chart ---------- */
 function renderChart(){
@@ -699,7 +703,7 @@ function renderChart(){
     .slice().sort((a,b)=>a.date>b.date?1:-1)
     .map(s=>({x:s.date,y:metric==='ratio'?s.yieldOut/s.doseIn:s[metric],taste:s.taste}))
     .filter(d=>d.y!=null);
-  if(data.length<1){ctx.fillStyle='#8d8983';ctx.font='14px sans-serif';ctx.fillText('Noch keine Daten für diese Auswahl.',pad,H/2);return}
+  if(data.length<1){ctx.fillStyle='#8d8983';ctx.font='14px sans-serif';ctx.fillText('No data for this selection.',pad,H/2);return}
   const ys=data.map(d=>d.y);let min=Math.min(...ys),max=Math.max(...ys);
   if(min===max){min-=1;max+=1}
   const padY=(max-min)*0.15;min-=padY;max+=padY;
@@ -710,17 +714,17 @@ function renderChart(){
   ctx.font='11px sans-serif';
   for(let g=0;g<=4;g++){const v=min+(max-min)*g/4,yy=Y(v);
     ctx.strokeStyle='rgba(255,255,255,.05)';ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-10,yy);ctx.stroke();
-    ctx.fillStyle='#8d8983';ctx.fillText((Math.round(v*100)/100).toString().replace('.',','),6,yy+3);
+    ctx.fillStyle='#8d8983';ctx.fillText(fmtNum(v),6,yy+3);
   }
   const grad=ctx.createLinearGradient(0,0,W,0);grad.addColorStop(0,'#f6bd84');grad.addColorStop(1,'#e2823a');
   ctx.strokeStyle=grad;ctx.lineWidth=2.5;ctx.beginPath();
   data.forEach((d,i)=>{const x=X(i),y=Y(d.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
-  const col={sauer:'#e8cf57',ausgewogen:'#5fd089',bitter:'#e8654a'};
+  const col={sour:'#e8cf57',balanced:'#5fd089',bitter:'#e8654a'};
   data.forEach((d,i)=>{const x=X(i),y=Y(d.y);
     ctx.fillStyle=col[d.taste]||'#f0a861';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
     ctx.strokeStyle='#08080a';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#8d8983';ctx.font='10px sans-serif';ctx.textAlign='center';
-    ctx.fillText(fmtDate(d.x).slice(0,5),x,H-pad+15);ctx.textAlign='left';
+    ctx.fillText(fmtDate(d.x),x,H-pad+15);ctx.textAlign='left';
   });
 }
 
@@ -730,7 +734,7 @@ function refreshDropdowns(){
   if(beanCombo.classList.contains('open')) renderBeanList(document.getElementById('f-bean').value);
   ['histFilter','chartFilter'].forEach(id=>{
     const sel=document.getElementById(id);const cur=sel.value;
-    const pre=id==='histFilter'?'<option value="">Alle Sorten</option>':'';
+    const pre=id==='histFilter'?'<option value="">All beans</option>':'';
     sel.innerHTML=pre+beans.map(b=>'<option>'+esc(b)+'</option>').join('');
     sel.value=cur;
   });
@@ -746,7 +750,7 @@ function renderSetup(){
   document.getElementById('setupInfo').innerHTML=
     '<span class="chip">☕ <b>'+esc(setup.machine)+'</b></span>'+
     '<span class="chip">⚙ <b>'+esc(setup.grinder)+'</b></span>'+
-    '<span class="chip">Ziel <b>1:'+setup.targetRatio+'</b> · <b>'+setup.tMin+'–'+setup.tMax+'s</b></span>';
+    '<span class="chip">Target <b>1:'+setup.targetRatio+'</b> · <b>'+setup.tMin+'–'+setup.tMax+'s</b></span>';
 }
 function saveSetup(){
   setup.machine=document.getElementById('s-machine').value;
@@ -754,15 +758,15 @@ function saveSetup(){
   setup.targetRatio=+document.getElementById('s-ratio').value||2;
   setup.tMin=+document.getElementById('s-tmin').value||25;
   setup.tMax=+document.getElementById('s-tmax').value||32;
-  save();renderSetup();renderRatio();toast('Setup gespeichert');
+  save();renderSetup();renderRatio();toast('Setup saved');
 }
 
-/* ---------- Optimierungs-Coach ---------- */
+/* ---------- Optimization Coach ---------- */
 let lastBean='';
 function round05(x){return Math.round(x/0.05)*0.05}
 function exScore(s){
   let e=0;
-  if(s.taste==='sauer')e-=2; else if(s.taste==='bitter')e+=2;
+  if(s.taste==='sour')e-=2; else if(s.taste==='bitter')e+=2;
   if(s.cremaQ<=1)e-=0.6; else if(s.cremaQ>=4)e+=0.4;
   if(s.timeSec<setup.tMin)e-=0.6; else if(s.timeSec>setup.tMax)e+=0.6;
   return e;
@@ -783,26 +787,26 @@ function coachFor(bean){
 
   // 0. need grind to give a precise step
   if(L.grind==null && stL!=='balanced')
-    return mk({state:stL,headline:'Mahlgrad notieren',
-      fix:'Trag beim nächsten Shot den Mahlgrad mit ein – dann berechne ich den nächsten Schritt exakt.',
-      reasons:['Der Mahlgrad ist der wichtigste Hebel; ohne ihn kann ich die Richtung nicht beziffern.'],progress:40});
+    return mk({state:stL,headline:'Record the grind setting',
+      fix:'Add the grind setting to your next shot – then I can compute the exact next step.',
+      reasons:['The grind is the most important lever; without it I can\'t quantify the direction.'],progress:40});
 
   // 1. optimum already reached
   if(stL==='balanced' && (L.rating||0)>=4)
-    return mk({state:'optimum',headline:'Optimum erreicht 🎯',
-      fix:'Einstellung exakt so halten – das ist dein Rezept für diese Bohne.',
-      reasons:['Ausgewogen, Zeit im Zielfenster und top bewertet.',
-               'Die Werte stehen im Sortenprofil – einfach reproduzieren.'],progress:100});
+    return mk({state:'optimum',headline:'Optimum reached 🎯',
+      fix:'Keep this setting exactly – it is your recipe for this bean.',
+      reasons:['Balanced taste, time in the target window and a top rating.',
+               'The values are saved under Bean Profiles – just reproduce them.'],progress:100});
 
   // 2. lock the ratio first if it is off target
   if(Math.abs(rL-target)>=0.2){
     const ny=Math.round(L.doseIn*target);
-    return mk({state:stL,headline:'Erst die Ratio festnageln',param:'Auslauf',
+    return mk({state:stL,headline:'Lock the ratio first',param:'Yield',
       from:L.yieldOut+' g',to:ny+' g',
-      held:['Einwaage '+L.doseIn+' g','Mahlgrad '+(L.grind!=null?fmtGrind(L.grind):'–')],
-      fix:'Auslauf auf '+ny+' g ziehen (Ziel 1:'+target+'), Mahlgrad unverändert.',
-      reasons:['Aktuell 1:'+(Math.round(rL*100)/100).toString().replace('.',',')+', Ziel 1:'+target+'.',
-               'Die Ratio bestimmt die Stärke – die fixiert man, bevor man am Mahlgrad feinjustiert.'],progress:50});
+      held:['Dose '+L.doseIn+' g','Grind '+(L.grind!=null?fmtGrind(L.grind):'–')],
+      fix:'Pull the yield to '+ny+' g (target 1:'+target+'), grind unchanged.',
+      reasons:['Currently 1:'+fmtNum(rL)+', target 1:'+target+'.',
+               'The ratio sets the strength – lock it before fine-tuning the grind.'],progress:50});
   }
 
   // 3. grind search via bracketing (bounds from comparable shots)
@@ -811,7 +815,7 @@ function coachFor(bean){
   const bitterG=comp.filter(s=>exState(s)==='over').map(s=>s.grind);
   const upper=sourG.length?Math.min(...sourG):null;   // optimum is finer than this
   const lower=bitterG.length?Math.max(...bitterG):null; // optimum is coarser than this
-  const held=['Einwaage '+L.doseIn+' g','Auslauf '+L.yieldOut+' g (1:'+target+')'];
+  const held=['Dose '+L.doseIn+' g','Yield '+L.yieldOut+' g (1:'+target+')'];
 
   let ng=null, why='';
   if(L.grind!=null){
@@ -824,33 +828,33 @@ function coachFor(bean){
 
   // balanced taste but not yet a confirmed top shot
   if(stL==='balanced' && (ng==null||ng===L.grind))
-    return mk({state:'balanced',headline:'Fast am Ziel – jetzt bestätigen',
-      fix:'Geschmacklich ausgewogen. Reproduziere die Einstellung und bewerte erneut; ein 4–5★-Shot macht es offiziell zu deinem Rezept.',
-      reasons:['Ausgewogen und im Zeitfenster – ab hier zählt Konstanz (Tampen, Verteilung).'],progress:85,
+    return mk({state:'balanced',headline:'Almost there – confirm it now',
+      fix:'Tastes balanced. Reproduce the setting and rate again; a 4–5★ shot makes it officially your recipe.',
+      reasons:['Balanced and within the time window – from here it is all about consistency (tamping, distribution).'],progress:85,
       bounds:{lower,upper,current:L.grind,next:null}});
 
   if(ng!=null) ng=Math.max(0,round05(ng));
   if(ng==null||ng===L.grind)
-    return mk({state:stL,headline:'Im Optimum-Korridor',
-      fix:'Der ideale Mahlgrad liegt sehr nah an '+(L.grind!=null?fmtGrind(L.grind):'deiner aktuellen Einstellung')+'. Reproduzieren und auf saubere Puck-Prep achten.',
-      reasons:['Deine Shots grenzen das Optimum bereits eng ein.',
-               'Kleinere Sprünge als die Mühlenauflösung bringen kaum noch einen Unterschied.'],progress:88,
+    return mk({state:stL,headline:'Inside the optimum corridor',
+      fix:'The ideal grind is very close to '+(L.grind!=null?fmtGrind(L.grind):'your current setting')+'. Reproduce it and focus on clean puck prep.',
+      reasons:['Your shots already bracket the optimum tightly.',
+               'Steps smaller than the grinder\'s resolution barely change anything – focus on puck prep.'],progress:88,
       bounds:{lower,upper,current:L.grind,next:null}});
 
-  const dir=ng<L.grind?'feiner':'gröber';
-  const head=stL==='under'?'Unterextraktion – einen Tick feiner'
-            :stL==='over'?'Überextraktion – einen Tick gröber'
-            :('Feinschliff: etwas '+dir);
+  const dir=ng<L.grind?'finer':'coarser';
+  const head=stL==='under'?'Under-extraction – a touch finer'
+            :stL==='over'?'Over-extraction – a touch coarser'
+            :('Fine-tune: a bit '+dir);
   const reasons=[];
-  if(why==='bracket')reasons.push('Du hast das Optimum eingegrenzt (zwischen '+fmtGrind(lower)+' und '+fmtGrind(upper)+') – ich halbiere den Abstand, damit du nicht überschießt.');
-  else if(stL==='under')reasons.push('Säuerlich/blass → Wasser läuft zu schnell. Feiner = mehr Widerstand und Extraktion.');
-  else if(stL==='over')reasons.push('Bitter/zu langsam → feiner als nötig. Gröber = schnellerer Durchlauf.');
-  reasons.push('Die Bezugszeit folgt dem Mahlgrad – sie wandert dadurch automatisch '+(dir==='feiner'?'nach oben':'nach unten')+'.');
-  reasons.push('Nur den Mahlgrad ändern, alles andere gleich lassen – so bleibt die Wirkung eindeutig.');
-  if(best && best.grind!=null)reasons.push('Bisher bester Shot: Mahlgrad '+fmtGrind(best.grind)+' · '+best.doseIn+'→'+best.yieldOut+' g · '+best.timeSec+' s ('+'★'.repeat(best.rating)+').');
+  if(why==='bracket')reasons.push('You have bracketed the optimum (between '+fmtGrind(lower)+' and '+fmtGrind(upper)+') – I halve the gap so you do not overshoot.');
+  else if(stL==='under')reasons.push('Sour/pale → water runs too fast. Finer = more resistance and extraction.');
+  else if(stL==='over')reasons.push('Bitter/too slow → finer than needed. Coarser = faster flow.');
+  reasons.push('Shot time follows the grind – it will automatically move '+(dir==='finer'?'up':'down')+'.');
+  reasons.push('Change only the grind, keep everything else the same – so the effect stays clear.');
+  if(best && best.grind!=null)reasons.push('Best shot so far: grind '+fmtGrind(best.grind)+' · '+best.doseIn+'→'+best.yieldOut+' g · '+best.timeSec+' s ('+'★'.repeat(best.rating)+').');
   const prog=Math.abs(eL)>=3?35:Math.abs(eL)>=2?52:66;
-  return mk({state:stL,headline:head,param:'Mahlgrad',from:fmtGrind(L.grind),to:fmtGrind(ng),held,
-    fix:'Mahlgrad '+fmtGrind(L.grind)+' → '+fmtGrind(ng)+' ('+dir+'), sonst alles gleich.',
+  return mk({state:stL,headline:head,param:'Grind',from:fmtGrind(L.grind),to:fmtGrind(ng),held,
+    fix:'Grind '+fmtGrind(L.grind)+' → '+fmtGrind(ng)+' ('+dir+'), everything else the same.',
     reasons,progress:prog,bounds:{lower,upper,current:L.grind,next:ng}});
 }
 
@@ -866,39 +870,39 @@ function coachScale(b){
   if(b.lower!=null&&b.upper!=null&&b.lower<b.upper)
     inner+='<div class="scale-zone" style="left:'+pos(b.lower)+'%;right:'+(100-pos(b.upper))+'%"></div>';
   inner+='<div class="scale-mark cur" style="left:'+pos(b.current)+'%"></div>'+
-         '<div class="scale-lab" style="left:'+pos(b.current)+'%;top:-21px;color:#fff">jetzt '+fmtGrind(b.current)+'</div>';
+         '<div class="scale-lab" style="left:'+pos(b.current)+'%;top:-21px;color:#fff">now '+fmtGrind(b.current)+'</div>';
   if(b.next!=null)
     inner+='<div class="scale-mark next" style="left:'+pos(b.next)+'%"></div>'+
-           '<div class="scale-lab" style="left:'+pos(b.next)+'%;bottom:-23px;color:var(--accent)">Ziel '+fmtGrind(b.next)+'</div>';
-  return '<div class="scale"><div class="scale-title">Mahlgrad-Korridor</div>'+
+           '<div class="scale-lab" style="left:'+pos(b.next)+'%;bottom:-23px;color:var(--accent)">target '+fmtGrind(b.next)+'</div>';
+  return '<div class="scale"><div class="scale-title">Grind corridor</div>'+
     '<div class="scale-track">'+inner+'</div>'+
-    '<div class="scale-ends"><span>← feiner · mehr Körper</span><span>gröber · spritziger →</span></div></div>';
+    '<div class="scale-ends"><span>← finer · more body</span><span>coarser · brighter →</span></div></div>';
 }
 
 function renderCoach(){
   const sel=document.getElementById('coachBean');
   const body=document.getElementById('coachBody');
   const beans=[...new Set(shots.map(s=>s.bean))];
-  if(!beans.length){sel.innerHTML='';body.innerHTML='<p class="empty">Trag zuerst einen Shot ein – dann analysiere ich deinen nächsten Schritt.</p>';return}
+  if(!beans.length){sel.innerHTML='';body.innerHTML='<p class="empty">Log a shot first – then I will analyze your next step.</p>';return}
   let cur=(sel.value&&beans.includes(sel.value))?sel.value:(lastBean&&beans.includes(lastBean)?lastBean:beans[beans.length-1]);
   sel.innerHTML=beans.map(b=>'<option'+(b===cur?' selected':'')+'>'+esc(b)+'</option>').join('');
   const c=coachFor(cur);
-  if(!c){body.innerHTML='<p class="empty">Keine Daten.</p>';return}
-  const sm=({under:['under','Unterextraktion'],over:['over','Überextraktion'],balanced:['ok','Ausgewogen'],optimum:['ok','Optimum']}[c.state])||['','Analyse'];
+  if(!c){body.innerHTML='<p class="empty">No data.</p>';return}
+  const sm=({under:['under','Under-extraction'],over:['over','Over-extraction'],balanced:['ok','Balanced'],optimum:['ok','Optimum']}[c.state])||['','Analysis'];
   const hold=!c.param;
   body.innerHTML=
     '<div class="coach-state"><span class="pill '+sm[0]+'">'+sm[1]+'</span>'+
-      '<span class="cnt">'+c.count+' Shot'+(c.count>1?'s':'')+' erfasst</span></div>'+
+      '<span class="cnt">'+c.count+' shot'+(c.count>1?'s':'')+' logged</span></div>'+
     '<div class="coach-rec'+(hold?' hold':'')+'">'+
-      '<div class="coach-rec-label">'+(hold?'Empfehlung':'Nächster Schritt')+'</div>'+
+      '<div class="coach-rec-label">'+(hold?'Recommendation':'Next step')+'</div>'+
       (hold?'':'<div class="coach-change"><span class="cc-param">'+c.param+'</span>'+
         '<span class="cc-from">'+c.from+'</span><span class="cc-arrow">→</span><span class="cc-to">'+c.to+'</span></div>')+
       '<div class="coach-fix">'+c.fix+'</div>'+
-      (c.held&&c.held.length?'<div class="coach-held">Gleich lassen: '+c.held.map(h=>'<span>'+esc(h)+'</span>').join('')+'</div>':'')+
+      (c.held&&c.held.length?'<div class="coach-held">Keep the same: '+c.held.map(h=>'<span>'+esc(h)+'</span>').join('')+'</div>':'')+
     '</div>'+
     coachScale(c.bounds)+
     '<div class="coach-progress"><div class="cp-track"><div class="cp-fill" style="width:'+c.progress+'%"></div></div>'+
-      '<div class="cp-label"><span>Weg zum Optimum</span><span>'+c.progress+'%</span></div></div>'+
+      '<div class="cp-label"><span>Path to optimum</span><span>'+c.progress+'%</span></div></div>'+
     '<ul class="coach-why">'+c.reasons.map(r=>'<li>'+r+'</li>').join('')+'</ul>';
 }
 
@@ -929,7 +933,7 @@ document.getElementById('f-crema').onchange=e=>{cremaQ=+e.target.value;renderDia
 document.getElementById('saveBtn').onclick=saveShot;
 document.getElementById('clearBtn').onclick=clearForm;
 document.getElementById('saveSetup').onclick=saveSetup;
-document.getElementById('wipeBtn').onclick=()=>{if(confirm('Wirklich ALLE Shots & Setup löschen?')){localStorage.clear();location.reload()}};
+document.getElementById('wipeBtn').onclick=()=>{if(confirm('Really delete ALL shots & setup?')){localStorage.clear();location.reload()}};
 document.getElementById('coachBean').onchange=renderCoach;
 document.getElementById('histFilter').onchange=renderHistory;
 document.getElementById('chartFilter').onchange=renderChart;
@@ -946,8 +950,8 @@ document.getElementById('importBtn').onclick=()=>document.getElementById('import
 document.getElementById('importFile').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);
-    if(d.shots)shots=d.shots;if(d.setup)setup=d.setup;save();refreshAll();toast('Import erfolgreich');
-  }catch(err){toast('Import fehlgeschlagen',true)}};r.readAsText(f);
+    if(d.shots)shots=d.shots.map(s=>({...s,taste:migrateTaste(s.taste)}));if(d.setup)setup=d.setup;save();refreshAll();toast('Import successful');
+  }catch(err){toast('Import failed',true)}};r.readAsText(f);
 };
 
 /* ---------- Custom number steppers ---------- */
@@ -973,7 +977,7 @@ function renderBeanList(filter){
   const opts=beans.filter(b=>!f||b.toLowerCase().includes(f));
   beanListEl.innerHTML = opts.length
     ? opts.map(b=>'<div class="opt">'+esc(b)+'</div>').join('')
-    : '<div class="none">Keine bekannte Sorte – einfach neu eintippen.</div>';
+    : '<div class="none">No known bean – just type a new one.</div>';
   beanListEl.querySelectorAll('.opt').forEach(o=>o.onmousedown=e=>{
     e.preventDefault();beanInput.value=o.textContent;closeBean();renderRatio();renderDiag();
   });
