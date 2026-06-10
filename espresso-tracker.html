@@ -36,33 +36,55 @@
   ::selection{background:var(--accent);color:#1a1208}
   .wrap{max-width:1140px;margin:0 auto;padding:0 22px;position:relative}
 
-  /* ---- animated coffee-pot background ---- */
-  .brew-bg{
-    position:fixed;top:50%;left:50%;transform:translate(-50%,-48%);
-    width:min(520px,68vw);z-index:-1;pointer-events:none;opacity:.5;
-    filter:drop-shadow(0 0 50px rgba(255,179,0,.18));
-  }
-  .brew-bg .pot{width:100%;height:auto;display:block}
-  .brew-bg .potlines *{stroke:url(#potGrad);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
-  .steam{position:absolute;left:50%;bottom:64%;transform:translateX(-50%);display:flex;gap:15px;align-items:flex-end}
+  /* ---- animated background: portafilter (left) + espresso cup (right) ---- */
+  .bg-cup,.bg-porta{position:fixed;top:50%;z-index:-1;pointer-events:none;
+    filter:drop-shadow(0 0 50px rgba(255,179,0,.15))}
+  .bg-cup{right:-18px;transform:translateY(-44%);width:min(360px,32vw);opacity:.5}
+  .bg-porta{left:-26px;transform:translateY(-44%);width:min(400px,34vw);opacity:.46}
+  .bg-cup svg,.bg-porta svg{width:100%;height:auto;display:block}
+  .bg-cup .cup *,.bg-porta .porta *{stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  .bg-cup .cup *{stroke:url(#gradCup)}
+  .bg-porta .porta *{stroke:url(#gradPorta)}
+
+  /* steam (cup) */
+  .steam{position:absolute;display:flex;gap:14px;align-items:flex-end}
+  .bg-cup .steam{left:46%;bottom:66%;transform:translateX(-50%)}
   .steam span{
-    display:block;width:11px;height:74px;border-radius:60% 60% 50% 50%;
+    display:block;width:10px;height:64px;border-radius:60% 60% 50% 50%;
     background:linear-gradient(to top,rgba(255,179,0,0),rgba(255,194,51,.55) 45%,rgba(255,179,0,0));
     filter:blur(4px);opacity:0;transform-origin:bottom center;
     animation:steam 5.2s ease-in-out infinite;
   }
   .steam span:nth-child(1){animation-delay:0s}
-  .steam span:nth-child(2){animation-delay:1.3s;height:90px}
-  .steam span:nth-child(3){animation-delay:2.6s;height:80px}
-  .steam span:nth-child(4){animation-delay:3.7s;height:66px}
+  .steam span:nth-child(2){animation-delay:1.4s;height:80px}
+  .steam span:nth-child(3){animation-delay:2.8s;height:70px}
   @keyframes steam{
-    0%{opacity:0;transform:translateY(12px) translateX(0) scaleY(.55) scaleX(1)}
-    20%{opacity:.75}
-    55%{opacity:.5;transform:translateY(-34px) translateX(7px) scaleY(1.1) scaleX(.92)}
-    100%{opacity:0;transform:translateY(-78px) translateX(-5px) scaleY(1.35) scaleX(.8)}
+    0%{opacity:0;transform:translateY(12px) translateX(0) scaleY(.55)}
+    20%{opacity:.7}
+    55%{opacity:.5;transform:translateY(-32px) translateX(6px) scaleY(1.1)}
+    100%{opacity:0;transform:translateY(-72px) translateX(-4px) scaleY(1.3)}
   }
-  @media (prefers-reduced-motion:reduce){.steam span{animation:none;opacity:.3;transform:translateY(-20px)}}
-  @media (max-width:640px){.brew-bg{opacity:.32;width:78vw}}
+
+  /* falling coffee grounds (portafilter) */
+  .grounds{position:absolute;left:60%;top:1%;transform:translateX(-50%);width:60px;height:150px}
+  .grounds span{position:absolute;top:0;width:5px;height:5px;border-radius:50%;
+    background:#ffb300;box-shadow:0 0 4px rgba(255,179,0,.6);opacity:0;
+    animation:grindfall 2.4s linear infinite}
+  .grounds span:nth-child(1){left:30%;animation-delay:0s}
+  .grounds span:nth-child(2){left:54%;animation-delay:.34s;width:4px;height:4px}
+  .grounds span:nth-child(3){left:42%;animation-delay:.7s}
+  .grounds span:nth-child(4){left:66%;animation-delay:1s;width:4px;height:4px}
+  .grounds span:nth-child(5){left:38%;animation-delay:1.3s}
+  .grounds span:nth-child(6){left:56%;animation-delay:1.66s;width:6px;height:6px}
+  .grounds span:nth-child(7){left:47%;animation-delay:2s}
+  @keyframes grindfall{
+    0%{opacity:0;transform:translateY(-6px) scale(.7)}
+    14%{opacity:.95}
+    82%{opacity:.9;transform:translateY(104px) scale(1)}
+    100%{opacity:0;transform:translateY(116px) scale(1)}
+  }
+  @media (prefers-reduced-motion:reduce){.steam span,.grounds span{animation:none;opacity:.25}}
+  @media (max-width:760px){.bg-cup{opacity:.28;width:46vw}.bg-porta{opacity:.26;width:48vw}}
 
   /* ---- Hero / header ---- */
   header{padding:42px 0 8px;text-align:center}
@@ -337,29 +359,37 @@
 </style>
 </head>
 <body>
-<div class="brew-bg" aria-hidden="true">
-  <div class="steam"><span></span><span></span><span></span><span></span></div>
-  <svg class="pot" viewBox="0 0 240 290" fill="none">
-    <defs>
-      <linearGradient id="potGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffc233"/><stop offset="1" stop-color="#ff8f00"/>
-      </linearGradient>
-    </defs>
-    <g class="potlines">
-      <!-- lower chamber -->
-      <path d="M78 238 L92 172 L148 172 L162 238 Z"/>
-      <!-- upper chamber -->
-      <path d="M92 172 L80 122 L160 122 L148 172 Z"/>
-      <!-- lid -->
-      <path d="M90 122 L98 105 L142 105 L150 122"/>
-      <!-- knob -->
-      <circle cx="120" cy="99" r="6"/>
-      <!-- spout -->
-      <path d="M160 128 L179 120 L161 135"/>
-      <!-- handle -->
-      <path d="M82 130 L46 152 L84 173"/>
-      <!-- base -->
-      <path d="M72 238 L168 238"/>
+<!-- left: portafilter with coffee grounds falling into the basket -->
+<div class="bg-porta" aria-hidden="true">
+  <div class="grounds"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <svg viewBox="0 0 230 215" fill="none">
+    <defs><linearGradient id="gradPorta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc233"/><stop offset="1" stop-color="#ff8f00"/>
+    </linearGradient></defs>
+    <g class="porta">
+      <ellipse cx="138" cy="78" rx="48" ry="12"/>
+      <path d="M90 80 C 94 108, 110 122, 138 122 C 166 122, 182 108, 186 80"/>
+      <ellipse cx="138" cy="86" rx="39" ry="9"/>
+      <path d="M126 122 L122 144 L132 144 L134 122"/>
+      <path d="M146 122 L148 144 L158 144 L154 122"/>
+      <path d="M100 100 L42 156"/>
+      <path d="M116 114 L58 170"/>
+      <path d="M42 156 A 11 11 0 0 0 58 170"/>
+    </g>
+  </svg>
+</div>
+<!-- right: espresso cup with steam -->
+<div class="bg-cup" aria-hidden="true">
+  <div class="steam"><span></span><span></span><span></span></div>
+  <svg viewBox="0 0 200 190" fill="none">
+    <defs><linearGradient id="gradCup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc233"/><stop offset="1" stop-color="#ff8f00"/>
+    </linearGradient></defs>
+    <g class="cup">
+      <ellipse cx="98" cy="66" rx="46" ry="11"/>
+      <path d="M53 68 C 56 116, 72 140, 98 140 C 124 140, 140 116, 143 68"/>
+      <path d="M144 82 C 176 82, 176 122, 138 121"/>
+      <ellipse cx="98" cy="156" rx="74" ry="12"/>
     </g>
   </svg>
 </div>
