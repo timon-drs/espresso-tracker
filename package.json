@@ -1,0 +1,10 @@
+{
+  "name": "espresso-tracker",
+  "private": true,
+  "description": "Espresso dial-in tracker with a rule-based coach",
+  "scripts": {
+    "test": "node --test",
+    "plot": "node scripts/plot-convergence.js"
+  },
+  "engines": { "node": ">=20" }
+}
