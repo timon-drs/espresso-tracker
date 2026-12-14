@@ -298,7 +298,13 @@
   .filterbar select{width:auto;min-width:170px}
   .legend{font-size:.78rem;color:var(--muted);display:flex;gap:20px;flex-wrap:wrap;margin-top:14px}
   .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
-  canvas{max-width:100%;border-radius:var(--rs)}
+  .chartwrap{position:relative}
+  #trendChart{display:block;width:100%;height:300px}
+  @media (max-width:600px){#trendChart{height:240px}}
+  .charttip{position:absolute;display:none;pointer-events:none;background:rgba(14,14,17,.94);border:1px solid var(--line2);
+    border-radius:10px;padding:8px 11px;font-size:.76rem;color:var(--muted);white-space:nowrap;box-shadow:0 10px 30px -10px #000}
+  .charttip b{display:block;color:var(--text);font-size:.92rem;font-weight:600}
+  .charttip span{display:block}
 
   /* ---- Optimization Coach ---- */
   .coach-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:8px}
@@ -531,7 +537,7 @@
           <option value="rating">Rating</option>
         </select>
       </div>
-      <canvas id="trendChart" width="1000" height="320"></canvas>
+      <div class="chartwrap"><canvas id="trendChart"></canvas><div class="charttip" id="chartTip"></div></div>
       <div class="legend"><span><i style="background:#ffb300"></i>Value</span><span>Dot colour = taste · yellow sour · green balanced · red bitter</span></div>
     </div>
   </section>
@@ -1096,40 +1102,105 @@ function renderHistory(){
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fmtDate(d){if(!d)return'';const p=d.split('-');return p.length===3?(+p[2])+' '+MON[+p[1]-1]+" '"+p[0].slice(2):d}
 
-/* ---------- Trend chart ---------- */
+/* ---------- Trend chart ----------
+   Drawn at the canvas' real on-screen size × devicePixelRatio, so lines and text stay crisp
+   on any width and on HiDPI screens. Redrawn on resize; hover shows the shot's details. */
+const CHART_COL={sour:'#e8cf57',balanced:'#5fd089',bitter:'#e8654a'};
+const METRIC_FMT={
+  grind:v=>fmtGrind(v), timeSec:v=>fmtNum(v)+' s', ratio:v=>'1:'+fmtNum(v),
+  tasteVal:v=>({'-3':'very sour','-2':'sour','-1':'sl. sour','0':'balanced','1':'sl. bitter','2':'bitter','3':'very bitter'})[String(Math.round(v))]||fmtNum(v),
+  rating:v=>fmtNum(v)+'★'
+};
+let chartState=null, chartHover=-1;
+function niceTicks(min,max,count){
+  const span=max-min||1, raw=span/count, mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const step=[1,2,2.5,5,10].map(m=>m*mag).find(st=>st>=raw)||10*mag;
+  const lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step, out=[];
+  for(let v=lo;v<=hi+step/2;v+=step) out.push(Math.round(v/step)*step);
+  return out;
+}
 function renderChart(){
-  const cv=document.getElementById('trendChart'),ctx=cv.getContext('2d');
-  const W=cv.width,H=cv.height,pad=46;
-  ctx.clearRect(0,0,W,H);
+  const cv=document.getElementById('trendChart');
+  const cssW=cv.clientWidth; if(!cssW) return; // tab hidden: redraw when shown
+  const cssH=cv.clientHeight||300, dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(cssW*dpr)||cv.height!==Math.round(cssH*dpr)){cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr)}
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,cssW,cssH);
+  const font=w=>(w||400)+' 12px Poppins, Inter, system-ui, sans-serif';
   const bean=document.getElementById('chartFilter').value;
   const metric=document.getElementById('chartMetric').value;
-  let data=shots.filter(s=>!bean||s.bean===bean)
-    .slice().sort((a,b)=>a.date>b.date?1:-1)
-    .map(s=>({x:s.date,y:metric==='ratio'?s.yieldOut/s.doseIn:s[metric],taste:s.taste}))
-    .filter(d=>d.y!=null);
-  if(data.length<1){ctx.fillStyle='#8d8983';ctx.font='14px sans-serif';ctx.fillText('No data for this selection.',pad,H/2);return}
-  const ys=data.map(d=>d.y);let min=Math.min(...ys),max=Math.max(...ys);
-  if(min===max){min-=1;max+=1}
-  const padY=(max-min)*0.15;min-=padY;max+=padY;
-  const X=i=>pad+(W-pad-20)*(data.length===1?0.5:i/(data.length-1));
-  const Y=v=>H-pad-(H-pad-20)*((v-min)/(max-min));
-  ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(pad,18);ctx.lineTo(pad,H-pad);ctx.lineTo(W-10,H-pad);ctx.stroke();
-  ctx.font='11px sans-serif';
-  for(let g=0;g<=4;g++){const v=min+(max-min)*g/4,yy=Y(v);
-    ctx.strokeStyle='rgba(255,255,255,.05)';ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-10,yy);ctx.stroke();
-    ctx.fillStyle='#8d8983';ctx.fillText(fmtNum(v),6,yy+3);
+  const fmt=METRIC_FMT[metric]||fmtNum;
+  const data=shots.filter(s=>!bean||s.bean===bean)
+    .slice().sort((a,b)=>a.date>b.date?1:a.date<b.date?-1:0)
+    .map(s=>({date:s.date,y:metric==='ratio'?s.yieldOut/s.doseIn:s[metric],taste:s.taste,s}))
+    .filter(d=>d.y!=null&&Number.isFinite(+d.y));
+  if(!data.length){chartState=null;ctx.fillStyle='#8d8983';ctx.font=font();ctx.textAlign='center';
+    ctx.fillText('No data for this selection.',cssW/2,cssH/2);return}
+
+  // y scale with round tick values
+  const ys=data.map(d=>+d.y); let lo=Math.min(...ys), hi=Math.max(...ys);
+  if(lo===hi){lo-=metric==='grind'?0.25:1;hi+=metric==='grind'?0.25:1}
+  const pady=(hi-lo)*0.12; const ticks=niceTicks(lo-pady,hi+pady,cssH<260?3:4);
+  const yMin=ticks[0], yMax=ticks[ticks.length-1];
+  ctx.font=font();
+  const left=Math.max(...ticks.map(t=>ctx.measureText(fmt(t)).width))+18, right=16, top=14, bottom=34;
+  const pw=cssW-left-right, ph=cssH-top-bottom;
+  const X=i=>left+(data.length===1?pw/2:pw*i/(data.length-1));
+  const Y=v=>top+ph*(1-(v-yMin)/(yMax-yMin));
+
+  // grid + y labels
+  ctx.lineWidth=1; ctx.textAlign='right'; ctx.textBaseline='middle';
+  ticks.forEach(t=>{const yy=Math.round(Y(t))+0.5;
+    ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(cssW-right,yy);ctx.stroke();
+    ctx.fillStyle='#8d8983';ctx.fillText(fmt(t),left-10,yy)});
+
+  // x labels: one per date, edges aligned inward; the last label always wins, earlier ones are dropped
+  // when they would overlap a neighbour (so narrow screens never show overlapping dates)
+  ctx.textBaseline='alphabetic';
+  const labels=[]; let prevDate=null;
+  data.forEach((d,i)=>{ if(d.date===prevDate) return; prevDate=d.date;
+    const t=fmtDate(d.date), w=ctx.measureText(t).width, x=X(i);
+    const align=data.length>1&&i===0?'left':data.length>1&&i===data.length-1?'right':'center';
+    const x0=align==='left'?x:align==='right'?x-w:x-w/2; labels.push({t,x,align,x0,x1:x0+w}); });
+  const lastLab=labels.at(-1), shown=[]; let edge=-Infinity;
+  labels.forEach(l=>{ if(l!==lastLab&&(l.x0<edge+12||l.x1>lastLab.x0-12)) return; shown.push(l); edge=l.x1; });
+  shown.forEach(l=>{ctx.textAlign=l.align;ctx.fillStyle='#8d8983';ctx.fillText(l.t,l.x,cssH-10)});
+
+  // area + line
+  const pts=data.map((d,i)=>[X(i),Y(+d.y)]);
+  if(pts.length>1){
+    const area=ctx.createLinearGradient(0,top,0,top+ph);
+    area.addColorStop(0,'rgba(255,179,0,.22)');area.addColorStop(1,'rgba(255,179,0,0)');
+    ctx.beginPath();ctx.moveTo(pts[0][0],top+ph);pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.lineTo(pts.at(-1)[0],top+ph);
+    ctx.closePath();ctx.fillStyle=area;ctx.fill();
+    const g=ctx.createLinearGradient(left,0,cssW-right,0);g.addColorStop(0,'#ffc233');g.addColorStop(1,'#ff8f00');
+    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.strokeStyle=g;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
   }
-  const grad=ctx.createLinearGradient(0,0,W,0);grad.addColorStop(0,'#ffc233');grad.addColorStop(1,'#ff8f00');
-  ctx.strokeStyle=grad;ctx.lineWidth=2.5;ctx.beginPath();
-  data.forEach((d,i)=>{const x=X(i),y=Y(d.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
-  const col={sour:'#e8cf57',balanced:'#5fd089',bitter:'#e8654a'};
-  data.forEach((d,i)=>{const x=X(i),y=Y(d.y);
-    ctx.fillStyle=col[d.taste]||'#ffb300';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
-    ctx.strokeStyle='#08080a';ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle='#8d8983';ctx.font='10px sans-serif';ctx.textAlign='center';
-    ctx.fillText(fmtDate(d.x),x,H-pad+15);ctx.textAlign='left';
-  });
+  // hover guide
+  if(chartHover>=0&&chartHover<pts.length){
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.setLineDash([3,4]);ctx.beginPath();
+    ctx.moveTo(Math.round(pts[chartHover][0])+0.5,top);ctx.lineTo(Math.round(pts[chartHover][0])+0.5,top+ph);ctx.stroke();ctx.setLineDash([]);
+  }
+  // dots coloured by taste
+  pts.forEach((p,i)=>{const r=i===chartHover?7:5;
+    ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fillStyle=CHART_COL[data[i].taste]||'#ffb300';ctx.fill();
+    ctx.lineWidth=2.5;ctx.strokeStyle='#0e0e11';ctx.stroke()});
+  chartState={pts,data,fmt};
+}
+function chartTooltip(e){
+  const tip=document.getElementById('chartTip'), cv=document.getElementById('trendChart');
+  if(!chartState){tip.style.display='none';return}
+  const rect=cv.getBoundingClientRect(), mx=e.clientX-rect.left;
+  let best=-1,bd=Infinity; chartState.pts.forEach((p,i)=>{const d=Math.abs(p[0]-mx);if(d<bd){bd=d;best=i}});
+  if(bd>40) best=-1;
+  if(best!==chartHover){chartHover=best;renderChart()}
+  if(best<0){tip.style.display='none';return}
+  const d=chartState.data[best], s=d.s, p=chartState.pts[best];
+  tip.innerHTML='<b>'+esc(chartState.fmt(+d.y))+'</b><span>'+fmtDate(s.date)+' · grind '+(s.grind!=null?fmtGrind(s.grind):'–')+' · '+
+    s.doseIn+'→'+s.yieldOut+' g · '+s.timeSec+' s</span><span style="color:'+(CHART_COL[s.taste]||'#ffb300')+'">'+tasteLabel(s.tasteVal)+'</span>';
+  tip.style.display='block';
+  const tw=tip.offsetWidth, x=Math.min(Math.max(p[0]-tw/2,0),rect.width-tw);
+  tip.style.left=x+'px'; tip.style.top=Math.max(p[1]-tip.offsetHeight-14,0)+'px';
 }
 
 /* ---------- Dropdowns ---------- */
@@ -1630,8 +1701,13 @@ document.getElementById('lookupInput').addEventListener('input',runLookup);
 document.getElementById('lookupInput').addEventListener('keydown',e=>{if(e.key==='Enter')runLookup()});
 document.getElementById('coachBean').onchange=renderCoach;
 document.getElementById('histFilter').onchange=renderHistory;
-document.getElementById('chartFilter').onchange=renderChart;
-document.getElementById('chartMetric').onchange=renderChart;
+document.getElementById('chartFilter').onchange=()=>{chartHover=-1;document.getElementById('chartTip').style.display='none';renderChart()};
+document.getElementById('chartMetric').onchange=()=>{chartHover=-1;document.getElementById('chartTip').style.display='none';renderChart()};
+{const cv=document.getElementById('trendChart');
+  cv.addEventListener('mousemove',chartTooltip);
+  cv.addEventListener('mouseleave',()=>{chartHover=-1;document.getElementById('chartTip').style.display='none';renderChart()});
+  if('ResizeObserver' in window) new ResizeObserver(()=>{chartHover=-1;document.getElementById('chartTip').style.display='none';renderChart()}).observe(cv); else window.addEventListener('resize',renderChart);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>renderChart());} // redraw once Poppins has loaded
 document.querySelectorAll('#histTable th[data-sort]').forEach(th=>th.onclick=()=>{
   const k=th.dataset.sort;sortDir=sortKey===k?-sortDir:1;sortKey=k;renderHistory();
 });
