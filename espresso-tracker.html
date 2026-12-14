@@ -219,6 +219,20 @@
   .btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--muted);box-shadow:none}
   .btn.ghost:hover{color:var(--text);border-color:var(--accent);transform:translateY(-2px)}
   .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .btn.sm{padding:7px 14px;font-size:.76rem}
+
+  /* ---- Backup / demo status bar ---- */
+  .statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);
+    margin:0 0 18px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);backdrop-filter:blur(12px)}
+  .statusbar b{color:var(--text);font-weight:600}
+  .statusbar.warn{border-color:rgba(255,179,0,.5);color:var(--text)}
+  .statusbar.demo{border-color:rgba(95,208,137,.5);color:var(--text)}
+  .statusbar .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .demo-tag{display:inline-block;font-size:.66rem;font-weight:600;letter-spacing:.8px;text-transform:uppercase;
+    color:#08210f;background:var(--balanced);border-radius:100px;padding:2px 8px;margin-right:4px}
+  .snaplist{margin:14px 0 0;padding:0;list-style:none;font-size:.84rem;color:var(--muted)}
+  .snaplist li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+  .snaplist li .btn{margin-left:auto}
 
   /* ---- Ratio box ---- */
   .ratio-box{
@@ -361,6 +375,7 @@
 </div>
 
 <div class="wrap">
+  <div class="statusbar hide" id="statusBar"></div>
   <!-- ============ LOG TAB ============ -->
   <section id="tab-log">
     <div class="panel">
@@ -553,6 +568,26 @@
       </div>
       <div class="row" style="margin-top:18px">
         <button class="btn" id="saveSetup">Save setup</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Data &amp; backup</h2>
+      <p class="lead">Your shots live only in this browser. Export regularly, or link a backup file that is rewritten on every save.</p>
+      <div class="row">
+        <button class="btn ghost" id="exportBtn2">↓ Export now</button>
+        <button class="btn ghost" id="importBtn2">↑ Import backup</button>
+        <button class="btn ghost hide" id="linkFileBtn">Link backup file</button>
+        <button class="btn ghost hide" id="unlinkFileBtn">Unlink backup file</button>
+      </div>
+      <p class="hint" id="fileHint" style="margin-top:12px"></p>
+      <h3 style="margin:24px 0 0;font-size:.95rem">Automatic snapshots</h3>
+      <p class="hint" style="margin-top:6px">The last 10 states are kept in the browser as a safety net against accidental deletes or a bad import.</p>
+      <ul class="snaplist" id="snapList"></ul>
+      <h3 style="margin:24px 0 0;font-size:.95rem">Demo data</h3>
+      <p class="hint" style="margin-top:6px">15 sample shots across three beans, kept separate from your own data. Removing them leaves your shots untouched.</p>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" id="demoBtn">Load demo data</button>
         <button class="btn ghost" id="wipeBtn">Delete all data</button>
       </div>
     </div>
@@ -574,9 +609,230 @@ const defaultSetup={
   tMax:32
 };
 
+// Further keys owned by this app. "Delete all" only ever touches keys from this list.
+const LS_SNAPS='espresso_snapshots_v1', LS_META='espresso_backup_meta_v1', LS_DEMO='espresso_demo_v1';
+const MAX_SNAPS=10;
+
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-function save(){localStorage.setItem(LS_SHOTS,JSON.stringify(shots));localStorage.setItem(LS_SETUP,JSON.stringify(setup))}
+function lsSet(k,v){
+  try{localStorage.setItem(k,v);return true}
+  catch(e){toast('Browser storage is full — export your data now',true);return false}
+}
+function save(){
+  // demo shots never overwrite real shots: they go to their own key
+  lsSet(demo?LS_DEMO:LS_SHOTS,JSON.stringify(shots));
+  lsSet(LS_SETUP,JSON.stringify(setup));
+  if(!demo){pushSnapshot();writeLinkedFile()}
+  renderStatus();
+}
 function uid(){return 's'+Math.random().toString(36).slice(2,9)}
+
+/* ---------- Rolling snapshots (safety net inside the browser) ---------- */
+function getSnaps(){const s=load(LS_SNAPS);return Array.isArray(s)?s:[]}
+function pushSnapshot(){
+  if(!shots.length) return;
+  const data=JSON.stringify({setup,shots});
+  let snaps=getSnaps();
+  if(snaps.length && JSON.stringify(snaps[snaps.length-1].d)===data) return;
+  snaps.push({t:Date.now(),n:shots.length,d:{setup,shots}});
+  snaps=snaps.slice(-MAX_SNAPS);
+  // on quota errors drop the oldest snapshots until it fits
+  while(snaps.length){
+    try{localStorage.setItem(LS_SNAPS,JSON.stringify(snaps));return}catch(e){snaps.shift()}
+  }
+}
+
+/* ---------- Backup bookkeeping ---------- */
+function getMeta(){return Object.assign({lastExport:null,newSinceExport:0,since:Date.now(),via:null},load(LS_META)||{})}
+function setMeta(m){lsSet(LS_META,JSON.stringify(m))}
+function markBackedUp(via){const m=getMeta();m.lastExport=Date.now();m.newSinceExport=0;m.via=via;setMeta(m)}
+function backupPayload(){
+  return {app:'espresso-tracker',format:2,exportedAt:new Date().toISOString(),demo:demo||undefined,setup,shots};
+}
+function downloadJSON(obj,name){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+function exportData(tag){
+  if(demo){downloadJSON(backupPayload(),'espresso-tracker-demo.json');return}
+  downloadJSON(backupPayload(),'espresso-tracker-backup-'+today()+(tag?'-'+tag:'')+'.json');
+  markBackedUp('download');renderStatus();
+}
+function agoText(ts){
+  if(!ts) return 'never';
+  const m=Math.round((Date.now()-ts)/60000);
+  if(m<1) return 'just now'; if(m<60) return m+' min ago';
+  const h=Math.round(m/60); if(h<24) return h+' h ago';
+  const d=Math.round(h/24); return d===1?'1 day ago':d+' days ago';
+}
+function needsExportReminder(){
+  if(demo||!shots.length) return false;
+  const m=getMeta();
+  const ref=m.lastExport||m.since;
+  return m.newSinceExport>=5 || (Date.now()-ref)>=7*864e5;
+}
+
+/* ---------- Auto-backup file (File System Access API, Chrome/Edge) ---------- */
+const FS_SUPPORTED='showSaveFilePicker' in window && 'indexedDB' in window;
+let fileHandle=null, filePerm='none'; // none | granted | prompt | error
+function idb(mode,fn){
+  return new Promise((res,rej)=>{
+    const rq=indexedDB.open('espresso-tracker',1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');
+    rq.onerror=()=>rej(rq.error);
+    rq.onsuccess=()=>{const tx=rq.result.transaction('kv',mode);const st=tx.objectStore('kv');
+      const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)};
+  });
+}
+const idbGet=k=>idb('readonly',st=>st.get(k));
+const idbSet=(k,v)=>idb('readwrite',st=>st.put(v,k));
+const idbDel=k=>idb('readwrite',st=>st.delete(k));
+async function initLinkedFile(){
+  if(!FS_SUPPORTED) return;
+  try{
+    fileHandle=await idbGet('backupFile')||null;
+    if(fileHandle) filePerm=(await fileHandle.queryPermission({mode:'readwrite'}))==='granted'?'granted':'prompt';
+  }catch(e){fileHandle=null;filePerm='none'}
+  renderStatus();
+}
+async function linkBackupFile(){
+  try{
+    const h=await window.showSaveFilePicker({suggestedName:'espresso-tracker-autobackup.json',
+      types:[{description:'JSON backup',accept:{'application/json':['.json']}}]});
+    fileHandle=h;filePerm='granted';await idbSet('backupFile',h);
+    await writeLinkedFile();toast('Backup file linked — it updates on every save');
+  }catch(e){if(e&&e.name!=='AbortError')toast('Could not link the file',true)}
+  renderStatus();
+}
+async function reconnectBackupFile(){
+  if(!fileHandle) return;
+  try{filePerm=(await fileHandle.requestPermission({mode:'readwrite'}))==='granted'?'granted':'prompt';
+    if(filePerm==='granted') await writeLinkedFile();}catch(e){filePerm='error'}
+  renderStatus();
+}
+async function unlinkBackupFile(){
+  fileHandle=null;filePerm='none';try{await idbDel('backupFile')}catch(e){}
+  renderStatus();toast('Backup file unlinked (the file itself is kept)');
+}
+async function writeLinkedFile(){
+  // never write demo data or an empty list over a good backup file
+  if(demo||!fileHandle||filePerm!=='granted'||!shots.length) return;
+  try{
+    const w=await fileHandle.createWritable();
+    await w.write(JSON.stringify(backupPayload(),null,2));await w.close();
+    markBackedUp('file');
+  }catch(e){filePerm='error'}
+  renderStatus();
+}
+
+/* ---------- Status bar (backup state / demo mode) ---------- */
+function renderStatus(){
+  const bar=document.getElementById('statusBar'); if(!bar) return;
+  bar.className='statusbar';
+  if(demo){
+    bar.classList.add('demo');
+    bar.innerHTML='<span class="demo-tag">Demo</span><span>You are looking at <b>'+shots.length+' sample shots</b>. Your own data is stored separately and untouched.</span>'+
+      '<span class="acts"><button class="btn sm" id="sbDemoOff">Remove demo data</button></span>';
+    document.getElementById('sbDemoOff').onclick=exitDemo;
+  } else if(!shots.length){
+    bar.innerHTML='<span>No shots yet. Log your first one, or explore the coach with sample data.</span>'+
+      '<span class="acts"><button class="btn sm ghost" id="sbDemoOn">Load demo data</button></span>';
+    document.getElementById('sbDemoOn').onclick=enterDemo;
+  } else {
+    const m=getMeta(), warn=needsExportReminder();
+    let txt;
+    if(fileHandle&&filePerm==='granted') txt='Auto-backup to <b>'+esc(fileHandle.name)+'</b> · last written '+agoText(m.via==='file'?m.lastExport:null);
+    else txt='Last export: <b>'+agoText(m.lastExport)+'</b>'+(m.newSinceExport?' · '+m.newSinceExport+' new shot'+(m.newSinceExport>1?'s':'')+' since':'');
+    let acts='';
+    if(fileHandle&&filePerm==='prompt') acts+='<button class="btn sm ghost" id="sbReconnect">Reconnect backup file</button>';
+    if(fileHandle&&filePerm==='error') acts+='<button class="btn sm ghost" id="sbReconnect">Backup file failed — retry</button>';
+    if(warn) acts+='<button class="btn sm" id="sbExport">Export now</button>';
+    if(warn){bar.classList.add('warn');txt='Time for a backup — your shots only live in this browser. '+txt}
+    bar.innerHTML='<span>'+txt+'</span>'+(acts?'<span class="acts">'+acts+'</span>':'');
+    const ex=document.getElementById('sbExport');if(ex)ex.onclick=()=>exportData();
+    const rc=document.getElementById('sbReconnect');if(rc)rc.onclick=reconnectBackupFile;
+  }
+  renderDataPanel();
+}
+function renderDataPanel(){
+  const link=document.getElementById('linkFileBtn'),unlink=document.getElementById('unlinkFileBtn'),hint=document.getElementById('fileHint');
+  if(!link) return;
+  link.classList.toggle('hide',!FS_SUPPORTED||!!fileHandle||demo);
+  unlink.classList.toggle('hide',!fileHandle);
+  hint.innerHTML=!FS_SUPPORTED
+    ? 'Automatic backup files need Chrome or Edge. In this browser the export reminder above is your safety net.'
+    : fileHandle ? 'Linked file: <b>'+esc(fileHandle.name)+'</b>'+(filePerm==='granted'?' — rewritten on every save.':' — click “Reconnect backup file” above to resume writing.')
+    : 'Chrome/Edge: pick a file (e.g. in a cloud-synced folder) and every save writes a full backup into it.';
+  document.getElementById('demoBtn').textContent=demo?'Remove demo data':'Load demo data';
+  const list=document.getElementById('snapList');
+  const snaps=getSnaps().slice().reverse();
+  list.innerHTML=snaps.length?snaps.map((s,i)=>{
+    const d=new Date(s.t);
+    return '<li><span>'+d.toLocaleDateString()+' '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</span><span>'+s.n+' shots</span>'+
+      '<button class="btn sm ghost" data-snap="'+(snaps.length-1-i)+'"'+(demo?' disabled':'')+'>Restore</button></li>';
+  }).join(''):'<li>No snapshots yet — they are created automatically when you save.</li>';
+  list.querySelectorAll('[data-snap]').forEach(b=>b.onclick=()=>restoreSnapshot(+b.dataset.snap));
+}
+function restoreSnapshot(i){
+  const s=getSnaps()[i]; if(!s||demo) return;
+  if(!confirm('Restore '+s.n+' shots from '+new Date(s.t).toLocaleString()+'?\nYour current state is kept as a snapshot too.')) return;
+  pushSnapshot();
+  shots=(s.d.shots||[]).map(migrateShot); if(s.d.setup) setup=Object.assign({},defaultSetup,s.d.setup);
+  save();refreshAll();toast('Snapshot restored');
+}
+
+/* ---------- Demo mode ---------- */
+function demoShots(){
+  const day=n=>{const t=new Date();t.setDate(t.getDate()-n);return t.toISOString().slice(0,10)};
+  const R='Demo Roastery';
+  const S=(n,bean,roast,doseIn,yieldOut,timeSec,grind,tv,cremaQ,rating,notes)=>
+    ({id:uid(),demo:true,date:day(n),bean,roaster:R,roast,doseIn,yieldOut,timeSec,grind,
+      tasteVal:tv,taste:tasteToken(tv),cremaQ,rating,notes:notes||''});
+  const B='Demo · Brazil Cerrado', N='Demo · Napoli Dark Blend', E='Demo · Ethiopia Yirgacheffe';
+  return [
+    // medium roast: gusher → dialed in (5★, ratio learned) → choked after going much finer
+    S(21,B,'medium',18,40,19,6.4,-3,1,1,'First shot of the bag, gushed.'),
+    S(20,B,'medium',18,38,22,6.0,-2,1,2,'Fast and sour, pale crema.'),
+    S(19,B,'medium',18,38,26,5.6,-1,2,3,''),
+    S(18,B,'medium',18,38,29,5.4,0,3,5,'Sweet, chocolate, balanced. Keeper.'),
+    S(16,B,'medium',18,28,50,4.6,2,4,1,'New bag, went much finer. Dripped slowly, harsh.'),
+    // dark roast: bitter → balanced (4★) → fast & sour at the same grind = channeling
+    S(14,N,'dark',18,34,33,3.0,2,4,2,'Ashy, bitter finish.'),
+    S(13,N,'dark',18,34,28,3.3,1,3,3,''),
+    S(12,N,'dark',18,34,26,3.5,0,3,4,'Balanced, syrupy.'),
+    S(10,N,'dark',18,34,18,3.5,-2,1,2,'Spurted from one side, channeling?'),
+    // light roast: keeps tasting sour → ratio target nudged longer; bitter overshoot brackets the grind
+    S(9,E,'light',18,45,26,4.2,-3,1,1,'Very sour, thin.'),
+    S(8,E,'light',18,45,29,3.8,-2,2,2,''),
+    S(7,E,'light',18,46,31,3.6,-2,2,2,''),
+    S(6,E,'light',18,46,40,3.0,2,4,2,'Overshot: bitter, dry finish.'),
+    S(4,E,'light',18,46,34,3.4,-1,3,3,'Close, still a bit bright.'),
+    S(2,E,'light',18,47,33,3.3,-1,3,3,'Juicy but slightly sour.')
+  ];
+}
+function enterDemo(){
+  if(demo) return;
+  demo=true; shots=demoShots(); lastBean='';
+  lsSet(LS_DEMO,JSON.stringify(shots));
+  refreshAll(); renderStatus(); switchTab('coach'); toast('Demo data loaded — your own shots are untouched');
+}
+function exitDemo(){
+  localStorage.removeItem(LS_DEMO);
+  demo=false; shots=(loadRealShots()||[]).map(migrateShot); lastBean='';
+  refreshAll(); renderStatus(); toast('Demo data removed');
+}
+// Reads the real shots. If the stored JSON is unreadable, the raw text is kept
+// under a separate key and the newest snapshot is used instead of starting empty.
+function loadRealShots(){
+  const raw=localStorage.getItem(LS_SHOTS);
+  if(raw==null) return null;
+  try{const v=JSON.parse(raw);if(Array.isArray(v))return v}catch(e){}
+  lsSet('espresso_shots_corrupt_'+Date.now(),raw);
+  const snaps=getSnaps();
+  return snaps.length?snaps[snaps.length-1].d.shots:null;
+}
 
 // Taste model: numeric tasteVal in [-3..+3] (−sour ↔ +bitter); token derived for colours/legacy.
 function migrateTaste(t){return t==='sauer'?'sour':t==='ausgewogen'?'balanced':t}
@@ -584,25 +840,49 @@ function tasteToken(v){return v<=-1?'sour':v>=1?'bitter':'balanced'}
 const TASTE_LABELS={'-3':'Very sour','-2':'Sour','-1':'Slightly sour','0':'Balanced','1':'Slightly bitter','2':'Bitter','3':'Very bitter'};
 function tasteLabel(v){return TASTE_LABELS[String(Math.round(v==null?0:v))]||'Balanced'}
 function migrateShot(s){
-  if(s.tasteVal==null){const t=migrateTaste(s.taste);s.tasteVal=t==='sour'?-2:t==='bitter'?2:0;}
+  const tv=s.tasteVal==null||s.tasteVal===''?NaN:+s.tasteVal;
+  if(!Number.isFinite(tv)){const t=migrateTaste(s.taste);s.tasteVal=t==='sour'?-2:t==='bitter'?2:0;}
+  else s.tasteVal=tv;
   s.tasteVal=Math.max(-3,Math.min(3,s.tasteVal));
   s.taste=tasteToken(s.tasteVal);
+  s.rating=Math.max(0,Math.min(5,Math.round(+s.rating||0)));
+  if(s.cremaQ==null||!Number.isFinite(+s.cremaQ)) s.cremaQ=3; else s.cremaQ=+s.cremaQ;
+  if(!s.id) s.id=uid();
   return s;
 }
 
-let setup = load(LS_SETUP) || {...defaultSetup};
-let shots = (load(LS_SHOTS) || seedShots()).map(migrateShot);
+// Hardens one imported shot: numbers may arrive as strings ("18,5"), fields may be
+// missing in old backups. Returns null if the shot lacks the essentials.
+function sanitizeShot(s){
+  if(!s||typeof s!=='object') return null;
+  const num=v=>{const x=typeof v==='string'?parseFloat(v.replace(',','.')):v;return Number.isFinite(x)?x:null};
+  const doseIn=num(s.doseIn), yieldOut=num(s.yieldOut), timeSec=num(s.timeSec);
+  const bean=s.bean!=null?String(s.bean).trim():'';
+  if(!bean||!(doseIn>0)||!(yieldOut>0)||!(timeSec>0)) return null;
+  return migrateShot(Object.assign({},s,{
+    bean, doseIn, yieldOut, timeSec,
+    roaster:s.roaster?String(s.roaster):'',
+    date:/^\d{4}-\d{2}-\d{2}$/.test(s.date||'')?s.date:today(),
+    grind:num(s.grind),
+    roast:['light','medium','dark'].includes(s.roast)?s.roast:null,
+    notes:s.notes?String(s.notes):''
+  }));
+}
+function parseBackup(d){
+  const arr=Array.isArray(d)?d:(d&&Array.isArray(d.shots)?d.shots:null);
+  if(!arr) throw new Error('no shots');
+  const out=[], seen=new Set(); let skipped=0;
+  arr.forEach(s=>{const n=sanitizeShot(s);if(!n){skipped++;return}
+    if(seen.has(n.id)) n.id=uid(); seen.add(n.id); out.push(n)});
+  const st=(d&&d.setup&&typeof d.setup==='object')?Object.assign({},defaultSetup,d.setup):null;
+  return {shots:out,setup:st,skipped,demo:!!(d&&d.demo)};
+}
+
+let setup = Object.assign({},defaultSetup,load(LS_SETUP)||{});
+let demo = Array.isArray(load(LS_DEMO));
+let shots = ((demo?load(LS_DEMO):loadRealShots()) || []).map(migrateShot);
 let tasteVal = 0, tasteTouched = false, rating = 0, cremaQ = 3;
 let sortKey='date', sortDir=-1;
-
-function seedShots(){
-  return [{
-    id:uid(), date:'2026-06-09', bean:'Lavazza Espresso', roaster:'Lavazza',
-    doseIn:17, yieldOut:34, timeSec:28, grind:5.75,
-    tasteVal:-2, taste:'sour', cremaQ:1, rating:3,
-    notes:'Crema a bit pale & coarse, slightly sour. First tracked shot.'
-  }];
-}
 
 /* ---------- Quick single-shot diagnosis ---------- */
 function diagnose(s,target,win){
@@ -713,6 +993,9 @@ function saveShot(){
     notes:document.getElementById('f-notes').value.trim()
   });
   lastBean=bean;
+  if(!demo){const m=getMeta();m.newSinceExport=(m.newSinceExport||0)+1;setMeta(m);
+    // ask the browser not to evict our storage under pressure (no-op where unsupported)
+    if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});}
   save(); toast('Saved – here is your next step ☕'); clearForm(); refreshAll(); switchTab('coach');
 }
 
@@ -1326,7 +1609,22 @@ document.getElementById('f-roast').onchange=()=>{renderRatio();renderDiag()};
 document.getElementById('saveBtn').onclick=saveShot;
 document.getElementById('clearBtn').onclick=clearForm;
 document.getElementById('saveSetup').onclick=saveSetup;
-document.getElementById('wipeBtn').onclick=()=>{if(confirm('Really delete ALL shots & setup?')){localStorage.clear();location.reload()}};
+document.getElementById('wipeBtn').onclick=()=>{
+  if(demo){toast('Remove the demo data first — it does not touch your own shots',true);return}
+  if(!confirm('Delete all your shots and setup?\n\nA backup file is downloaded first, and the latest snapshot stays restorable under Setup → Data & backup.')) return;
+  if(shots.length){pushSnapshot();exportData('before-delete')}
+  // only this app's own keys — never localStorage.clear()
+  [LS_SHOTS,LS_SETUP,LS_META,LS_DEMO].forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k=>k.startsWith('espresso_shots_corrupt_')).forEach(k=>localStorage.removeItem(k));
+  // unlink the auto-backup file so the next shot cannot overwrite the last full backup
+  const done=()=>setTimeout(()=>location.reload(),800);
+  if(FS_SUPPORTED) idbDel('backupFile').then(done,done); else done();
+};
+document.getElementById('demoBtn').onclick=()=>demo?exitDemo():enterDemo();
+document.getElementById('linkFileBtn').onclick=linkBackupFile;
+document.getElementById('unlinkFileBtn').onclick=unlinkBackupFile;
+document.getElementById('exportBtn2').onclick=()=>exportData();
+document.getElementById('importBtn2').onclick=()=>document.getElementById('importFile').click();
 document.getElementById('lookupBtn').onclick=runLookup;
 document.getElementById('lookupInput').addEventListener('input',runLookup);
 document.getElementById('lookupInput').addEventListener('keydown',e=>{if(e.key==='Enter')runLookup()});
@@ -1337,17 +1635,26 @@ document.getElementById('chartMetric').onchange=renderChart;
 document.querySelectorAll('#histTable th[data-sort]').forEach(th=>th.onclick=()=>{
   const k=th.dataset.sort;sortDir=sortKey===k?-sortDir:1;sortKey=k;renderHistory();
 });
-document.getElementById('exportBtn').onclick=()=>{
-  const blob=new Blob([JSON.stringify({setup,shots},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='espresso-tracker-backup.json';a.click();
-};
+document.getElementById('exportBtn').onclick=()=>exportData();
 document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
 document.getElementById('importFile').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);
-    if(d.shots)shots=d.shots.map(migrateShot);if(d.setup)setup=d.setup;save();refreshAll();toast('Import successful');
-  }catch(err){toast('Import failed',true)}};r.readAsText(f);
+  const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
+  r.onload=()=>{
+    let p;
+    try{p=parseBackup(JSON.parse(r.result))}catch(err){toast('Import failed: not an Espresso Tracker backup',true);return}
+    if(p.demo){toast('This file contains demo data — not imported',true);return}
+    if(!p.shots.length){toast('Import failed: no valid shots in the file',true);return}
+    // imports always go to the real data, so leave demo mode first
+    const realCount=demo?(loadRealShots()||[]).length:shots.length;
+    if(!confirm('Import '+p.shots.length+' shots'+(p.skipped?' ('+p.skipped+' unreadable entries skipped)':'')+
+      '?\nThis replaces your current '+realCount+' shots. The current state is kept as a snapshot and can be restored under Setup.')) return;
+    if(demo){localStorage.removeItem(LS_DEMO);demo=false;shots=(loadRealShots()||[]).map(migrateShot)}
+    pushSnapshot();
+    shots=p.shots; if(p.setup) setup=p.setup;
+    markBackedUp('import'); save(); refreshAll();
+    toast('Imported '+p.shots.length+' shots');
+  };
+  r.readAsText(f);
 };
 
 /* ---------- Custom number steppers ---------- */
@@ -1387,7 +1694,13 @@ document.addEventListener('click',e=>{if(!beanCombo.contains(e.target))closeBean
 
 /* ---------- Init ---------- */
 document.getElementById('f-date').value=today();
-renderSetup();refreshAll();renderRatio();
+if(!load(LS_META)) setMeta(getMeta()); // remember first use, so the 7-day reminder also works before the first export
+renderSetup();refreshAll();renderRatio();renderStatus();initLinkedFile();
+// ?demo opens the app with sample data (stored separately, real data untouched); ?tab=history etc. picks a tab
+{const q=new URLSearchParams(location.search);
+  if(q.has('demo')&&!demo) enterDemo();
+  const t=q.get('tab'); if(['log','coach','profiles','history','settings'].includes(t)) switchTab(t);
+  const b=q.get('bean'); if(b){const sel=document.getElementById('coachBean');const m=[...sel.options].find(o=>o.text.toLowerCase().includes(b.toLowerCase()));if(m){sel.value=m.text;renderCoach()}}}
 </script>
 </body>
 </html>
