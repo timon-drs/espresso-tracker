@@ -14,11 +14,11 @@ const C = require('../coach.js');
 function plant(g, { optimum, sensitivity = 8, baseTime = 28, timePerStep = 12 }) {
   const err = optimum - g;                       // > 0: too fine → bitter
   const tasteVal = Math.max(-3, Math.min(3, Math.round(err * sensitivity)));
-  const timeSec = Math.round(baseTime + err * timePerStep);
+  const timeSec = Math.max(8, Math.min(60, Math.round(baseTime + err * timePerStep)));
   return { tasteVal, timeSec };
 }
 
-function simulateDialIn({ optimum = 3.2, start = 4.0, roast = 'medium', dose = 18, maxShots = 15, sensitivity = 8, cfg = {} } = {}) {
+function simulateDialIn({ optimum = 3.2, start = 4.0, roast = 'medium', dose = 18, maxShots = 25, sensitivity = 8, cfg = {} } = {}) {
   const hist = [];
   let grind = start;
   let yieldOut = Math.round(dose * C.ESPRESSO_KB.ratioByRoast[roast].default);

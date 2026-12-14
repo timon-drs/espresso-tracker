@@ -121,16 +121,69 @@ test('closed loop: the coach dials in a simulated grinder from either side', () 
     for (const start of [optimum - 0.8, optimum + 0.8]) {
       const r = simulateDialIn({ optimum, start: Math.round(start * 10) / 10, sensitivity: 15 });
       assert.ok(r.converged, `optimum ${optimum}, start ${start}: not converged`);
-      assert.ok(r.shots <= 8, `optimum ${optimum}, start ${start}: ${r.shots} shots`);
+      assert.ok(r.shots <= 6, `optimum ${optimum}, start ${start}: ${r.shots} shots`);
       assert.ok(Math.abs(r.final - optimum) <= 0.1, `final ${r.final} vs ${optimum}`);
     }
 });
 
 test('closed loop: after an overshoot the coach bisects instead of stepping back and forth', () => {
-  const r = simulateDialIn({ optimum: 3.27, start: 4.2, sensitivity: 15 });
-  const grinds = r.steps.map(s => s.grind);
-  assert.deepEqual(grinds.slice(-3), [3.4, 3.2, 3.3]); // sour at 3.4, bitter at 3.2 → midpoint 3.3
-  assert.equal(r.steps.at(-1).state, 'optimum');
+  for (const start of [4.2, 4.8, 5.7, 2.0]) {
+    const r = simulateDialIn({ optimum: 3.27, start, sensitivity: 15 });
+    r.steps.forEach((s, i) => {
+      if (s.lower != null && s.upper != null && s.next != null) {
+        const mid = Math.round(((s.lower + s.upper) / 2) * 20) / 20;
+        assert.equal(s.next, mid, `start ${start}, shot ${i + 1}: expected midpoint of [${s.lower}, ${s.upper}]`);
+      }
+    });
+    assert.equal(r.steps.at(-1).state, 'optimum');
+  }
+});
+
+// ---- adaptive step size while the optimum is not yet bracketed ----
+const run = (...ts) => C.coach(ts.map(([grind, tasteVal]) => shot({ grind, tasteVal })));
+
+test('step size: unchanged error doubles the step (expanding search)', () => {
+  const rec = run([4.0, -3], [3.8, -3]);
+  assert.equal(+rec.to, 3.4);                        // last step 0.2 → 0.4
+  assert.match(rec.reasons.join(' '), /doubling the step to 0\.4/);
+  assert.equal(+run([4.0, -3], [3.8, -3], [3.4, -3]).to, 2.6);              // 0.4 → 0.8
+  assert.equal(+run([4.0, -3], [3.8, -3], [3.4, -3], [2.6, -3]).to, 1.8);   // capped at 0.8
+});
+
+test('step size: a shrinking, unsaturated error gives a secant estimate of the optimum', () => {
+  // error -2 at 4.0, -1 at 3.8: one taste point per 0.2 → balanced expected 0.2 further
+  const rec = run([4.0, -2], [3.8, -1]);
+  assert.equal(+rec.to, 3.6);
+  assert.match(rec.reasons.join(' '), /extrapolating that trend/);
+  // a steep response (-2 → -1 over 0.1) asks for a small step, never below the minimum
+  assert.equal(+run([4.0, -2], [3.9, -1]).to, 3.8);
+});
+
+test('step size: no secant from a saturated shot (its true error is unknown), slow down instead', () => {
+  const rec = run([4.2, -3], [3.4, -2]);              // secant would jump 1.6 and overshoot
+  assert.equal(+rec.to, 3.0);                         // half the last step (0.8 → 0.4)
+  assert.doesNotMatch(rec.reasons.join(' '), /extrapolating/);
+});
+
+test('step size: the fixed-step mode keeps the old behaviour for comparison', () => {
+  const hist = [[4.0, -3], [3.8, -3]].map(([grind, tasteVal]) => shot({ grind, tasteVal }));
+  assert.equal(+C.coach(hist, { stepMode: 'fixed' }).to, 3.6);
+});
+
+test('benchmark: adaptive steps need far fewer shots than fixed steps from far away', () => {
+  let fixed = 0, adaptive = 0, worst = 0;
+  for (const sensitivity of [5, 8, 15])
+    for (const optimum of [2.8, 3.13, 3.27, 3.6, 4.4])
+      for (const d of [-2.4, -1.6, -0.8, 0.8, 1.6, 2.4]) {
+        const start = Math.round((optimum + d) * 10) / 10;
+        const f = simulateDialIn({ optimum, start, sensitivity, cfg: { stepMode: 'fixed' } });
+        const a = simulateDialIn({ optimum, start, sensitivity });
+        assert.ok(a.converged && Math.abs(a.final - optimum) <= 0.1, `optimum ${optimum}, start ${start}`);
+        assert.ok(a.shots <= f.shots, `optimum ${optimum}, start ${start}: adaptive ${a.shots} > fixed ${f.shots}`);
+        fixed += f.shots; adaptive += a.shots; worst = Math.max(worst, a.shots);
+      }
+  assert.ok(worst <= 7, `worst case ${worst} shots`);
+  assert.ok(adaptive < 0.75 * fixed, `adaptive ${adaptive} vs fixed ${fixed}`);
 });
 
 test('quick check: single-shot diagnosis against target and window', () => {

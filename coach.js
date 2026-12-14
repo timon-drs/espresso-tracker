@@ -7,7 +7,8 @@
 
    The coach treats dialing in as a feedback loop: each shot is a measurement, taste and
    shot time give the sign of the error, and the grind is the actuator. Sour shots set an
-   upper bound on the grind, bitter shots a lower bound; once both exist the next grind is
+   upper bound on the grind, bitter shots a lower bound. Until both exist, the step size adapts
+   (secant estimate or step doubling, see approachStep); once both exist the next grind is
    their midpoint (bisection), so the bracket halves with every shot. */
 (function(root){
 'use strict';
@@ -243,9 +244,11 @@ function buildCtx(hist,cfg){
   const bitterG=comp.filter(s=>exState(s,cfg)==='over').map(s=>s.grind);
   const best=hist.filter(s=>exState(s,cfg)==='balanced'&&(s.rating||0)>=4)
     .slice().sort((a,b)=>(b.rating||0)-(a.rating||0))[0]||null;
+  // comparable shots in order, as (grind, error) samples for the step-size logic
+  const trend=comp.map(s=>({grind:s.grind, e:exScore(s,cfg), tv:s.tasteVal, state:exState(s,cfg)}));
   return {target, targetInfo:ti, tMin:win[0], tMax:win[1],
     bounds:{lower:bitterG.length?Math.max(...bitterG):null, upper:sourG.length?Math.min(...sourG):null},
-    best, roast};
+    best, roast, trend, stepMode:(cfg&&cfg.stepMode)||'adaptive'};
 }
 function extractSignals(L,ctx,cfg){
   const ratio=L.yieldOut/L.doseIn, flow=L.yieldOut/L.timeSec;
@@ -257,17 +260,48 @@ function extractSignals(L,ctx,cfg){
     bounds:ctx.bounds, best:ctx.best, roast:ctx.roast
   };
 }
+/* Step size while the optimum is not yet bracketed (all evidence on one side).
+   Borrowed from 1-D root finding / line search:
+   - secant: two shots on the same side whose error shrank give a slope estimate (error per grind
+     step); extrapolate to where the error would reach zero. Safeguarded to [STEP_MIN, 3× last step].
+   - expansion: if the error did not shrink (the taste scale saturates at ±3, so the slope is
+     unknown), double the last step, like the bracketing phase of a line search.
+   - if the error shrank but the earlier shot was saturated, the secant would overestimate the
+     step, so the step is halved instead.
+   - otherwise (first shot on this side): a base step that is larger for larger errors.
+   Once a sour and a bitter shot exist, bisection takes over (see computeGrindMove). */
+const STEP_MIN=0.1, STEP_MAX=0.8;
+function approachStep(sig,ctx,dir){
+  const base=Math.abs(sig.exScore)>=2?0.2:0.1;
+  if(ctx.stepMode==='fixed') return {step:base, why:dir};
+  const t=ctx.trend||[], b=t[t.length-1], a=t[t.length-2];
+  const d=dir==='finer'?-1:1;
+  if(!a||!b||b.grind!==sig.grind||a.state!==b.state||b.state==='balanced') return {step:base, why:dir};
+  const prev=(b.grind-a.grind)*d;                   // last step, positive if it went this way
+  if(!(prev>1e-9)) return {step:base, why:dir};
+  const improving=Math.abs(b.e)<Math.abs(a.e)-0.25;
+  const saturated=x=>Math.abs(x.tv)>=3;            // ±3 is the end of the taste scale
+  if(improving && !saturated(a) && !saturated(b)){
+    const slope=(b.e-a.e)/(b.grind-a.grind);       // error change per grind unit
+    const raw=Math.abs(b.e/slope);
+    return {step:clamp(raw,STEP_MIN,Math.min(STEP_MAX,3*prev)), why:'secant', prev, raw};
+  }
+  // error shrank but the earlier shot was off the scale: the true slope is unknown and the
+  // secant would overshoot, so slow down instead (half the last step, at least the base step)
+  if(improving) return {step:clamp(prev/2,base,STEP_MAX), why:dir, prev};
+  return {step:clamp(2*prev,base,STEP_MAX), why:'expand', prev};
+}
 function computeGrindMove(sig,ctx,force,size){
   const g=sig.grind, lower=ctx.bounds.lower, upper=ctx.bounds.upper;
-  let next=null, why='';
-  if(force){const step=size==='large'?0.3:0.15;next=round05(g+(force==='coarser'?step:-step));why=force;}
+  let next=null, why='', step=null, info=null;
+  if(force){const st=size==='large'?0.3:0.15;next=round05(g+(force==='coarser'?st:-st));why=force;}
   else if(lower!=null&&upper!=null&&lower<upper){next=round05((lower+upper)/2);why='bracket';}
-  else if(upper!=null&&lower==null){const st=Math.abs(sig.exScore)>=2?0.2:0.1;next=round05(Math.min(g,upper)-st);why='finer';}
-  else if(lower!=null&&upper==null){const st=Math.abs(sig.exScore)>=2?0.2:0.1;next=round05(Math.max(g,lower)+st);why='coarser';}
+  else if(upper!=null&&lower==null){info=approachStep(sig,ctx,'finer');step=info.step;next=round05(Math.min(g,upper)-step);why=info.why;}
+  else if(lower!=null&&upper==null){info=approachStep(sig,ctx,'coarser');step=info.step;next=round05(Math.max(g,lower)+step);why=info.why;}
   else if(sig.exState==='under'){next=round05(g-0.1);why='finer';}
   else if(sig.exState==='over'){next=round05(g+0.1);why='coarser';}
   if(next!=null) next=Math.max(0,round05(next));
-  return {next, why, bounds:{lower,upper,current:g,next}};
+  return {next, why, step, info, bounds:{lower,upper,current:g,next}};
 }
 function resolve(rule,sig,ctx){
   const L=sig.L, target=ctx.target, roastNote=ESPRESSO_KB.roast[sig.roast]||'';
@@ -314,6 +348,8 @@ function resolve(rule,sig,ctx){
       const dir=m.next<L.grind?'finer':'coarser';
       const reasons=[];
       if(m.why==='bracket')reasons.push('You have bracketed the optimum (between '+fmtGrind(ctx.bounds.lower)+' and '+fmtGrind(ctx.bounds.upper)+') — halving the gap avoids overshoot.');
+      if(m.why==='secant')reasons.push('The last two shots got less '+(sig.exState==='under'?'sour':'bitter')+' as you went '+dir+' — extrapolating that trend puts balanced about '+fmtGrind(m.step)+' further, so the step is sized to land there.');
+      if(m.why==='expand')reasons.push('Still just as '+(sig.exState==='under'?'sour':'bitter')+' after a '+fmtGrind(m.info.prev)+' step — doubling the step to '+fmtGrind(m.step)+' to find the turning point faster (capped at '+STEP_MAX+').');
       reasons.push(rule.rationale);
       reasons.push('Shot time follows the grind — it will move '+(dir==='finer'?'up':'down')+' automatically.');
       if(roastNote && ((sig.roast==='light'&&dir==='finer')||(sig.roast==='dark'&&dir==='coarser'))) reasons.push(roastNote);
@@ -359,6 +395,6 @@ function startingRecipe(roast){
 }
 
 const api={ESPRESSO_KB,TASTE_LABELS,tasteLabel,diagnose,fmtGrind,fmtNum,round05,clamp,shotWindow,exScore,exState,
-  lookupBean,latestRoast,adaptiveTarget,buildCtx,extractSignals,computeGrindMove,resolve,coach,startingRecipe};
+  lookupBean,latestRoast,adaptiveTarget,buildCtx,extractSignals,approachStep,computeGrindMove,resolve,coach,startingRecipe,STEP_MIN,STEP_MAX};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.EspressoCoach=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,66 +1,99 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="760" height="430" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="760" height="430" rx="12" fill="#ffffff"/>
-<text x="64" y="26" font-size="15" font-weight="600" fill="#1d1d1f">How the coach dials in the grind (simulated bean, true optimum 3.27)</text>
-<line x1="64" x2="550" y1="378.0" y2="378.0" stroke="#ececf0"/>
-<text x="54" y="382.0" font-size="11" fill="#6e6e73" text-anchor="end">3.0</text>
-<line x1="64" x2="550" y1="326.9" y2="326.9" stroke="#ececf0"/>
-<text x="54" y="330.9" font-size="11" fill="#6e6e73" text-anchor="end">3.2</text>
-<line x1="64" x2="550" y1="275.8" y2="275.8" stroke="#ececf0"/>
-<text x="54" y="279.8" font-size="11" fill="#6e6e73" text-anchor="end">3.4</text>
-<line x1="64" x2="550" y1="224.8" y2="224.8" stroke="#ececf0"/>
-<text x="54" y="228.8" font-size="11" fill="#6e6e73" text-anchor="end">3.6</text>
-<line x1="64" x2="550" y1="173.7" y2="173.7" stroke="#ececf0"/>
-<text x="54" y="177.7" font-size="11" fill="#6e6e73" text-anchor="end">3.8</text>
-<line x1="64" x2="550" y1="122.6" y2="122.6" stroke="#ececf0"/>
-<text x="54" y="126.6" font-size="11" fill="#6e6e73" text-anchor="end">4.0</text>
-<line x1="64" x2="550" y1="71.5" y2="71.5" stroke="#ececf0"/>
-<text x="54" y="75.5" font-size="11" fill="#6e6e73" text-anchor="end">4.2</text>
-<text transform="translate(16 212) rotate(-90)" font-size="11.5" fill="#6e6e73" text-anchor="middle">Grind setting (lower = finer)</text>
-<text x="64.0" y="398" font-size="11" fill="#6e6e73" text-anchor="middle">1</text>
-<text x="145.0" y="398" font-size="11" fill="#6e6e73" text-anchor="middle">2</text>
-<text x="226.0" y="398" font-size="11" fill="#6e6e73" text-anchor="middle">3</text>
-<text x="307.0" y="398" font-size="11" fill="#6e6e73" text-anchor="middle">4</text>
-<text x="388.0" y="398" font-size="11" fill="#6e6e73" text-anchor="middle">5</text>
-<text x="469.0" y="398" font-size="11" fill="#6e6e73" text-anchor="middle">6</text>
-<text x="550.0" y="398" font-size="11" fill="#6e6e73" text-anchor="middle">7</text>
-<text x="307" y="418" font-size="11.5" fill="#6e6e73" text-anchor="middle">Shot</text>
-<rect x="455.0" y="275.8" width="109.0" height="51.1" fill="#2e9d5b" fill-opacity=".10" stroke="#2e9d5b" stroke-opacity=".35" stroke-dasharray="3 3" rx="4"/>
-<path d="M64.0,71.5 L145.0,71.5 L145.0,122.6 L226.0,122.6 L226.0,173.7 L307.0,173.7 L307.0,224.8 L388.0,224.8 L388.0,275.8 L469.0,275.8 L469.0,275.8 L550.0,275.8 L550.0,275.8 L564.0,275.8" fill="none" stroke="#c99a06" stroke-width="1.5" stroke-dasharray="5 4" opacity=".8"/>
-<line x1="64" x2="550" y1="309.0" y2="309.0" stroke="#86868b" stroke-width="1.2" stroke-dasharray="2 4"/>
-<path d="M64.0,71.5 L145.0,122.6 L226.0,173.7 L307.0,224.8 L388.0,275.8 L469.0,326.9 L550.0,301.4" fill="none" stroke="#e08a00" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="64.0" cy="71.5" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
-<text x="64.0" y="95.5" font-size="11" fill="#1d1d1f" text-anchor="middle">4.2</text>
-<circle cx="145.0" cy="122.6" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
-<text x="145.0" y="146.6" font-size="11" fill="#1d1d1f" text-anchor="middle">4.0</text>
-<circle cx="226.0" cy="173.7" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
-<text x="226.0" y="197.7" font-size="11" fill="#1d1d1f" text-anchor="middle">3.8</text>
-<circle cx="307.0" cy="224.8" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
-<text x="307.0" y="248.8" font-size="11" fill="#1d1d1f" text-anchor="middle">3.6</text>
-<circle cx="388.0" cy="275.8" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
-<text x="388.0" y="299.8" font-size="11" fill="#1d1d1f" text-anchor="middle">3.4</text>
-<circle cx="469.0" cy="326.9" r="7" fill="#d64545" stroke="#fff" stroke-width="2.5"/>
-<text x="469.0" y="350.9" font-size="11" fill="#1d1d1f" text-anchor="middle">3.2</text>
-<circle cx="550.0" cy="301.4" r="7" fill="#2e9d5b" stroke="#fff" stroke-width="2.5"/>
-<text x="550.0" y="325.4" font-size="11" fill="#1d1d1f" text-anchor="middle">3.3</text>
-<text x="576" y="64" font-size="12" font-weight="600" fill="#a07a00">Shots 1–5: sour</text>
-<text x="576" y="80" font-size="11" fill="#424245">each sour shot lowers the</text>
-<text x="576" y="94" font-size="11" fill="#424245">upper bound; step finer 0.2</text>
-<text x="576" y="138" font-size="12" font-weight="600" fill="#d64545">Shot 6: overshoot, bitter</text>
-<text x="576" y="154" font-size="11" fill="#424245">optimum is now bracketed</text>
-<text x="576" y="168" font-size="11" fill="#424245">between 3.2 and 3.4</text>
-<text x="576" y="206" font-size="12" font-weight="600" fill="#2e9d5b">Shot 7: midpoint 3.3</text>
-<text x="576" y="222" font-size="11" fill="#424245">balanced, 5 stars:</text>
-<text x="576" y="236" font-size="11" fill="#424245">recipe locked</text>
-<circle cx="582" cy="286" r="5" fill="#c99a06"/>
-<text x="594" y="290" font-size="11" fill="#424245">sour</text>
-<circle cx="582" cy="303" r="5" fill="#2e9d5b"/>
-<text x="594" y="307" font-size="11" fill="#424245">balanced</text>
-<circle cx="582" cy="320" r="5" fill="#d64545"/>
-<text x="594" y="324" font-size="11" fill="#424245">bitter</text>
-<line x1="576" x2="590" y1="337" y2="337" stroke="#86868b" stroke-width="1.2" stroke-dasharray="2 4"/>
-<text x="594" y="341" font-size="11" fill="#424245">true optimum (hidden)</text>
-<line x1="576" x2="590" y1="354" y2="354" stroke="#c99a06" stroke-width="1.5" stroke-dasharray="5 4"/>
-<text x="594" y="358" font-size="11" fill="#424245">upper bound (sour shots)</text>
-<rect x="576" y="366" width="14" height="10" rx="2" fill="#2e9d5b" fill-opacity=".12" stroke="#2e9d5b" stroke-opacity=".4" stroke-dasharray="3 3"/>
-<text x="594" y="375" font-size="11" fill="#424245">bracket around the optimum</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="800" height="480" rx="12" fill="#ffffff"/>
+<text x="64" y="27" font-size="15" font-weight="600" fill="#1d1d1f">Dialing in from far off: 13 shots with fixed steps, 7 with adaptive steps</text>
+<text x="64" y="45" font-size="11.5" fill="#6e6e73">Simulated bean, start at grind 5.7, true optimum 3.27 (unknown to the coach). One point per shot, coloured by taste.</text>
+<line x1="64" x2="568" y1="428.0" y2="428.0" stroke="#ececf0"/>
+<text x="54" y="432.0" font-size="11" fill="#6e6e73" text-anchor="end">3.0</text>
+<line x1="64" x2="568" y1="375.1" y2="375.1" stroke="#ececf0"/>
+<text x="54" y="379.1" font-size="11" fill="#6e6e73" text-anchor="end">3.4</text>
+<line x1="64" x2="568" y1="322.3" y2="322.3" stroke="#ececf0"/>
+<text x="54" y="326.3" font-size="11" fill="#6e6e73" text-anchor="end">3.8</text>
+<line x1="64" x2="568" y1="269.4" y2="269.4" stroke="#ececf0"/>
+<text x="54" y="273.4" font-size="11" fill="#6e6e73" text-anchor="end">4.2</text>
+<line x1="64" x2="568" y1="216.6" y2="216.6" stroke="#ececf0"/>
+<text x="54" y="220.6" font-size="11" fill="#6e6e73" text-anchor="end">4.6</text>
+<line x1="64" x2="568" y1="163.7" y2="163.7" stroke="#ececf0"/>
+<text x="54" y="167.7" font-size="11" fill="#6e6e73" text-anchor="end">5.0</text>
+<line x1="64" x2="568" y1="110.9" y2="110.9" stroke="#ececf0"/>
+<text x="54" y="114.9" font-size="11" fill="#6e6e73" text-anchor="end">5.4</text>
+<line x1="64" x2="568" y1="58.0" y2="58.0" stroke="#ececf0"/>
+<text x="54" y="62.0" font-size="11" fill="#6e6e73" text-anchor="end">5.8</text>
+<text transform="translate(16 243) rotate(-90)" font-size="11.5" fill="#6e6e73" text-anchor="middle">Grind setting (lower = finer)</text>
+<text x="64.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">1</text>
+<text x="106.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">2</text>
+<text x="148.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">3</text>
+<text x="190.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">4</text>
+<text x="232.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">5</text>
+<text x="274.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">6</text>
+<text x="316.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">7</text>
+<text x="358.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">8</text>
+<text x="400.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">9</text>
+<text x="442.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">10</text>
+<text x="484.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">11</text>
+<text x="526.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">12</text>
+<text x="568.0" y="448" font-size="11" fill="#6e6e73" text-anchor="middle">13</text>
+<text x="316" y="468" font-size="11.5" fill="#6e6e73" text-anchor="middle">Shot</text>
+<rect x="262.0" y="361.9" width="66.0" height="52.9" fill="#2e9d5b" fill-opacity=".10" stroke="#2e9d5b" stroke-opacity=".4" stroke-dasharray="3 3" rx="4"/>
+<line x1="64" x2="568" y1="392.3" y2="392.3" stroke="#86868b" stroke-width="1.2" stroke-dasharray="2 4"/>
+<path d="M64.0,71.2 L106.0,97.6 L148.0,124.1 L190.0,150.5 L232.0,176.9 L274.0,203.4 L316.0,229.8 L358.0,256.2 L400.0,282.6 L442.0,309.1 L484.0,335.5 L526.0,361.9 L568.0,388.4" fill="none" stroke="#b8b8bf" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="64.0" cy="71.2" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="106.0" cy="97.6" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="148.0" cy="124.1" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="190.0" cy="150.5" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="232.0" cy="176.9" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="274.0" cy="203.4" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="316.0" cy="229.8" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="358.0" cy="256.2" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="400.0" cy="282.6" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="442.0" cy="309.1" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="484.0" cy="335.5" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="526.0" cy="361.9" r="4" fill="#c99a06" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<circle cx="568.0" cy="388.4" r="4" fill="#2e9d5b" fill-opacity=".5" stroke="#fff" stroke-width="1.5"/>
+<path d="M64.0,71.2 L106.0,97.6 L148.0,150.5 L190.0,256.2 L232.0,361.9 L274.0,414.8 L316.0,388.4" fill="none" stroke="#e08a00" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="76.0" y="86.4" font-size="10.5" fill="#b86f00" font-weight="600" text-anchor="end">−0.2</text>
+<text x="118.0" y="126.1" font-size="10.5" fill="#b86f00" font-weight="600" text-anchor="end">−0.4</text>
+<text x="160.0" y="205.4" font-size="10.5" fill="#b86f00" font-weight="600" text-anchor="end">−0.8</text>
+<text x="202.0" y="311.1" font-size="10.5" fill="#b86f00" font-weight="600" text-anchor="end">−0.8</text>
+<text x="244.0" y="390.4" font-size="10.5" fill="#b86f00" font-weight="600" text-anchor="end">−0.4</text>
+<circle cx="64.0" cy="71.2" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
+<text x="53.0" y="75.2" font-size="11" fill="#1d1d1f" text-anchor="end">5.7</text>
+<circle cx="106.0" cy="97.6" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
+<text x="95.0" y="101.6" font-size="11" fill="#1d1d1f" text-anchor="end">5.5</text>
+<circle cx="148.0" cy="150.5" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
+<text x="137.0" y="154.5" font-size="11" fill="#1d1d1f" text-anchor="end">5.1</text>
+<circle cx="190.0" cy="256.2" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
+<text x="179.0" y="260.2" font-size="11" fill="#1d1d1f" text-anchor="end">4.3</text>
+<circle cx="232.0" cy="361.9" r="7" fill="#c99a06" stroke="#fff" stroke-width="2.5"/>
+<text x="221.0" y="365.9" font-size="11" fill="#1d1d1f" text-anchor="end">3.5</text>
+<circle cx="274.0" cy="414.8" r="7" fill="#d64545" stroke="#fff" stroke-width="2.5"/>
+<text x="263.0" y="418.8" font-size="11" fill="#1d1d1f" text-anchor="end">3.1</text>
+<circle cx="316.0" cy="388.4" r="7" fill="#2e9d5b" stroke="#fff" stroke-width="2.5"/>
+<text x="305.0" y="392.4" font-size="11" fill="#1d1d1f" text-anchor="end">3.3</text>
+<text x="596" y="68" font-size="12" font-weight="600" fill="#a07a00">Still very sour: expand</text>
+<text x="596" y="84" font-size="11" fill="#424245">the step doubles while the</text>
+<text x="596" y="98" font-size="11" fill="#424245">error does not shrink:</text>
+<text x="596" y="112" font-size="11" fill="#424245">0.2 → 0.4 → 0.8 (capped)</text>
+<text x="596" y="142" font-size="12" font-weight="600" fill="#a07a00">Error shrinking: slow down</text>
+<text x="596" y="158" font-size="11" fill="#424245">shot time back in the window,</text>
+<text x="596" y="172" font-size="11" fill="#424245">so the next step is halved</text>
+<text x="596" y="202" font-size="12" font-weight="600" fill="#d64545">Shot 6: overshoot, bitter</text>
+<text x="596" y="218" font-size="11" fill="#424245">the optimum is now bracketed</text>
+<text x="596" y="232" font-size="11" fill="#424245">between 3.1 and 3.5</text>
+<text x="596" y="262" font-size="12" font-weight="600" fill="#2e9d5b">Shot 7: midpoint 3.3</text>
+<text x="596" y="278" font-size="11" fill="#424245">bisection, balanced:</text>
+<text x="596" y="292" font-size="11" fill="#424245">recipe locked</text>
+<line x1="596" x2="612" y1="336" y2="336" stroke="#e08a00" stroke-width="2.8"/>
+<text x="618" y="340" font-size="11" fill="#424245">adaptive steps (7 shots)</text>
+<line x1="596" x2="612" y1="354" y2="354" stroke="#b8b8bf" stroke-width="2"/>
+<text x="618" y="358" font-size="11" fill="#424245">fixed 0.2 steps (13 shots)</text>
+<circle cx="602" cy="376" r="5" fill="#c99a06"/>
+<text x="611" y="380" font-size="11" fill="#424245">sour</text>
+<circle cx="666" cy="376" r="5" fill="#2e9d5b"/>
+<text x="675" y="380" font-size="11" fill="#424245">balanced</text>
+<circle cx="730" cy="376" r="5" fill="#d64545"/>
+<text x="739" y="380" font-size="11" fill="#424245">bitter</text>
+<line x1="596" x2="612" y1="396" y2="396" stroke="#86868b" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="618" y="400" font-size="11" fill="#424245">true optimum (hidden)</text>
+<rect x="596" y="408" width="16" height="10" rx="2" fill="#2e9d5b" fill-opacity=".12" stroke="#2e9d5b" stroke-opacity=".4" stroke-dasharray="3 3"/>
+<text x="618" y="417" font-size="11" fill="#424245">bracket, halved every shot</text>
 </svg>

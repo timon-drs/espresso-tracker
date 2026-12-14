@@ -30,19 +30,37 @@ Dialing in a new bag of coffee usually means changing several things at once and
 Dialing in is a feedback loop with a noisy, slow sensor:
 
 - **Plant:** each shot is one sample of an unknown system, the grinder and bean.
-- **Error sign:** the taste tells you which way you are off. Sour means under-extracted (grind finer), bitter means over-extracted (grind coarser). It does not tell you how far.
+- **Error:** the taste tells you which way you are off. Sour means under-extracted (grind finer), bitter means over-extracted (grind coarser). It says only roughly how far: the scale runs from −3 to +3 and saturates far from the optimum.
 - **Actuator:** the grind setting.
 
 Every shot costs 18 g of coffee, so the goal is to converge in as few samples as possible without oscillating.
 
-The coach handles it in two phases:
+The coach treats this like one-dimensional root finding, in two phases.
 
-1. **Approach.** While every shot errs on the same side, it steps in that direction. The step is larger when the taste error is large.
-2. **Bisection.** As soon as one shot is sour and another bitter (at comparable dose and ratio), the optimum is bracketed between their grind settings. Every further recommendation is the midpoint, so the interval halves with each shot instead of swinging back and forth.
+**1. Approach with an adaptive step size** (all shots so far on the same side)
 
-![Simulated dial-in: five sour shots step finer, the sixth overshoots to bitter, the seventh lands in the middle of the bracket](docs/coach-convergence.svg)
+| Situation | Step | Idea from optimization |
+|---|---|---|
+| First shot on this side | 0.2 for a strong error, 0.1 for a mild one | proportional step |
+| The error shrank between the last two shots, and neither shot is at the end of the scale | extrapolate the line through the two shots to zero error, at least 0.1 and at most 3× the last step | secant method |
+| The error shrank, but the earlier shot was saturated (±3), so its true error is unknown | half the last step | step reduction |
+| The error did not shrink | double the last step, capped at 0.8 | expanding search, as in the bracketing phase of a line search |
+
+**2. Bisection** (one sour and one bitter shot at comparable dose and ratio). The optimum lies between their grind settings, and every further recommendation is the midpoint, so the interval halves with each shot. Bisection is slower than a secant but robust, which matters with a sensor as coarse as taste.
+
+![Simulated dial-in from far off: fixed 0.2 steps need 13 shots, adaptive steps 7](docs/coach-convergence.svg)
 
 The plot comes from a closed-loop simulation (`scripts/simulate.js`). A simulated grinder has a hidden optimum and responds to the grind like a real one: finer is slower and more bitter, coarser is faster and more sour. The real coach runs against it until it reports "optimum". `npm run plot` regenerates the figure.
+
+Over 90 simulated scenarios the adaptive step size compares with the original fixed 0.2 steps as follows:
+
+| Start distance from the optimum | Fixed steps (avg. shots) | Adaptive steps (avg. shots) |
+|---|---|---|
+| 0.8 | 5.3 | 4.0 |
+| 1.6 | 9.3 | 6.0 |
+| 2.4 | 13.3 | 7.0 |
+
+In the worst case the adaptive version needs 7 shots instead of 14, and it never needs more shots than the fixed version.
 
 ## How the coach decides
 
@@ -66,9 +84,10 @@ The test suite (`test/coach.test.js`, Node's built-in test runner, no dependenci
 
 - the error sign from taste, crema and shot time;
 - roast-dependent time windows and ratio targets, including learning from the best shot and clamping to the roast range;
-- step direction and size, bisection, and rounding to the grinder's 0.05 resolution;
+- step direction and size: secant, step doubling with its cap, no secant from saturated shots, then bisection and rounding to the grinder's 0.05 resolution;
 - every rule, including the guard that never moves the ratio against the current taste, and the priority order;
-- closed-loop convergence: from 0.8 grind steps too fine or too coarse, around four different hidden optima, the coach must settle within 0.1 of the optimum in at most 8 shots.
+- closed-loop convergence: from 0.8 grind steps too fine or too coarse, around four different hidden optima, the coach must settle within 0.1 of the optimum in at most 6 shots;
+- a benchmark over 90 scenarios (three taste sensitivities, five optima, starts up to 2.4 away): the adaptive steps must reach the optimum in every case, in at most 7 shots, never slower than fixed steps, and at least 25 % faster in total.
 
 GitHub Actions runs the suite on every push.
 
