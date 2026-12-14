@@ -5,6 +5,8 @@ A web app for dialing in espresso. You log each shot (dose, yield, time, grind, 
 **Live demo:** https://timon-drs.github.io/espresso-tracker/?demo (opens with sample data)
 **Use it with your own data:** https://timon-drs.github.io/espresso-tracker/
 
+![Start screen](docs/hero.png)
+
 ![Coach view with demo data](docs/coach.png)
 
 ## The problem
@@ -97,7 +99,7 @@ Everything stays in your browser (`localStorage`). There is no server, no accoun
 
 ## How it is built
 
-- Plain HTML, CSS and JavaScript, no build step and no dependencies (apart from the Poppins web font)
+- Plain HTML, CSS and JavaScript, no build step and no dependencies (apart from the Nunito web font)
 - `espresso-tracker.html` is the interface, `coach.js` the coaching logic. The same file runs in the browser and in Node for the tests.
 - Canvas for the trend chart
 - File System Access API and IndexedDB for the optional auto-backup file
